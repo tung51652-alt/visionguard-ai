@@ -118,27 +118,31 @@ scripts/        Model downloader
 
 ## Performance
 
-Spot measurements for one camera on a laptop (Intel Core i5-10300H, 7.6 GB RAM),
-read from the engine's telemetry after warm-up. They are indicative, not
-repeatable benchmarks.
+Spot measurements on a laptop (Intel Core i5-10300H, 7.6 GB RAM, GeForce GTX 1650
+4 GB), read from the engine's telemetry after warm-up. Each camera replays a
+640x360 video at its native 24 FPS, so 24 FPS is the ceiling. Zone, fall and PPE
+analytics are enabled. These are indicative figures, not repeatable benchmarks.
 
-| Setup | Input | Processing FPS | Pose inference | Tracking | End-to-end latency |
-|---|---|---:|---:|---:|---:|
-| `make demo` (simulated inference) | 1280x720 synthetic | ~17 | <1 ms | 1-3 ms | 2-4 ms |
-| Real models, Triton 24.01 on CPU (3 cores) | 640x360 video | ~4.8 | ~180 ms | ~1 ms | ~200-225 ms |
-| Real models, Triton on GPU (GTX 1650) | TBD | TBD | TBD | TBD | TBD |
+| Setup | Cameras | Processing FPS per camera | End-to-end latency (mean) | GPU util | VRAM |
+|---|---:|---:|---:|---:|---:|
+| Triton 24.01 on GTX 1650 | 1 | 21.3 | 28 ms | 26% | 0.46 GB |
+| Triton 24.01 on GTX 1650 | 2 | 21.8 | 22 ms | 45% | 0.65 GB |
+| Triton 24.01 on GTX 1650 | 4 | 19.5 | 71 ms | 78% | 0.65 GB |
+| Triton 24.01 on CPU (3 cores) | 1 | 4.8 | ~210 ms | - | - |
+| `make demo` (simulated inference) | 1 | ~17 | 2-4 ms | - | - |
 
-On CPU the pose model dominates the latency, which is why production runs
-place Triton on a GPU ([ADR 0002](docs/adr/0002-shared-triton-inference.md)).
-Even at ~5 FPS the real pipeline raised PPE violations and suspected-fall
-warnings on recorded fall footage.
+One shared Triton instance keeps four cameras close to real time on an
+entry-level GPU, while CPU-only inference is limited by the pose model
+(~180 ms per frame). See [ADR 0002](docs/adr/0002-shared-triton-inference.md).
+The real pipeline raised PPE violations and suspected-fall warnings on the
+recorded footage in both setups.
 
 ## Roadmap
 
 - Cross-camera Re-ID with OSNet was prototyped and removed from v2 to keep the
   pipeline focused on camera-local tracking.
 - Add role-based access control for operators and administrators.
-- Benchmark GPU and multi-camera throughput and evaluate fall detection on field footage.
+- Benchmark more cameras and higher resolutions, and evaluate fall detection on field footage.
 - Mark cameras offline when telemetry stops arriving (status currently stays at its last value).
 
 ## Acknowledgements
