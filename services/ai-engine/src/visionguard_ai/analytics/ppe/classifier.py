@@ -2,7 +2,6 @@ import logging
 
 import cv2
 import numpy as np
-import tritonclient.grpc as grpcclient
 
 from visionguard_ai.settings import DEFAULT_TRITON_URL
 
@@ -16,6 +15,9 @@ class PPEDetector:
         """
         Initialize the gRPC client for PPE detection.
         """
+        import tritonclient.grpc as grpcclient
+
+        self._grpcclient = grpcclient
         self.camera_id = camera_id
         logger.info("camera_id=%s Connecting to Triton for PPE inference", self.camera_id)
         self.client = grpcclient.InferenceServerClient(url=triton_url)
@@ -42,9 +44,9 @@ class PPEDetector:
             img = img.transpose(2, 0, 1)
             img = np.expand_dims(img, axis=0)
 
-            inputs = [grpcclient.InferInput("images", img.shape, "FP32")]
+            inputs = [self._grpcclient.InferInput("images", img.shape, "FP32")]
             inputs[0].set_data_from_numpy(img)
-            outputs = [grpcclient.InferRequestedOutput("output0")]
+            outputs = [self._grpcclient.InferRequestedOutput("output0")]
 
             response = self.client.infer(model_name=model_name, inputs=inputs, outputs=outputs)
             probs = response.as_numpy("output0")[0]

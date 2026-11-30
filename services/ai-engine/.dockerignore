@@ -1,0 +1,7 @@
+*
+!pyproject.toml
+!requirements-container.txt
+!src/
+!src/**
+**/__pycache__/
+**/*.egg-info/

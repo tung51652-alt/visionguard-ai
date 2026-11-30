@@ -16,3 +16,34 @@ services:
               count: all
               capabilities: [gpu]
     shm_size: 2gb
+
+  ai-engine:
+    profiles: ["engine"]
+    build:
+      context: ../services/ai-engine
+      args:
+        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu128}
+    mem_limit: 1g
+    cpus: 1.5
+    init: true
+    stop_signal: SIGINT
+    command: ["run", "--camera", "${VG_GPU_CAMERA:-1:gate:0}"]
+    environment:
+      VG_INFERENCE_BACKEND: triton
+      VG_TRITON_URL: triton-server:8001
+      VG_BACKEND_EVENT_URL: http://api:8080/api/v1/internal/events
+      VG_AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-local-ai-service-token-change-me}
+      VG_EVIDENCE_ENABLED: ${VG_EVIDENCE_ENABLED:-false}
+    depends_on:
+      api:
+        condition: service_healthy
+      triton-server:
+        condition: service_started
+    # USB camera: uncomment and set VG_GPU_CAMERA=1:gate:/dev/video0
+    # and VG_VIDEO_GID to the group ID that owns /dev/video0 on the host.
+    # devices:
+    #   - /dev/video0:/dev/video0
+    # group_add:
+    #   - "${VG_VIDEO_GID:-44}"
+    # Torch GPU access is optional for camera-local BoT-SORT with Re-ID disabled.
+    # gpus: all

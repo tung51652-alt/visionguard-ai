@@ -32,9 +32,18 @@ class BotSortAdapter:
 
     def __init__(self, frame_rate: int = 25, tracker: object | None = None) -> None:
         if tracker is None:
-            from boxmot.trackers.bbox.botsort import BotSort
+            try:
+                from boxmot.trackers.bbox.botsort import BotSort
+            except ModuleNotFoundError as exc:
+                if exc.name not in {"boxmot.trackers.bbox", "boxmot.trackers.bbox.botsort"}:
+                    raise
+                from boxmot.trackers.botsort.botsort import BotSort
 
-            tracker = BotSort(with_reid=False, use_cmc=False, frame_rate=frame_rate)
+                # BoxMOT 19 selects CMC with a strategy object instead of use_cmc.
+                tracker = BotSort(with_reid=False, frame_rate=frame_rate)
+                tracker.cmc = None
+            else:
+                tracker = BotSort(with_reid=False, use_cmc=False, frame_rate=frame_rate)
         self._tracker = tracker
 
     def update(

@@ -15,7 +15,33 @@ python -m visionguard_ai run --camera 1:gate:0 --show
 
 For capture alone, run `python -m visionguard_ai demo ingest --source 0 --show`.
 For inference and analytics, `demo track` accepts the same pipeline flags
-as `run).
+as `run`.
+
+## Simulated factory
+
+Use `make demo` from the repository root to start the CPU-only engine and
+dashboard. For a host run with BoxMOT installed, opt in to mock inference.
+
+```sh
+VG_INFERENCE_BACKEND=mock VG_LAYER2_MODELS=zone,fall,ppe \
+  visionguard-ai run --camera 1:demo-factory:demo://factory
+```
+
+The source renders a looping scene and supplies the timing used by mock pose
+inference. The mock fall and PPE detectors consume the regular features and
+crops. The engine still tracks people and generates events through the
+production analytics. `VG_INFERENCE_BACKEND` defaults to `triton`.
+
+To publish the host demo to an API, set `VG_BACKEND_EVENT_URL` and the service
+token. Set both `VG_DEMO_USER_EMAIL` and `VG_DEMO_USER_PASSWORD` to have the
+engine sign in to an existing API account and create the factory zone if
+missing. The Compose demo supplies the credentials and enables API account
+seeding. [Deployment guide](../../docs/deployment.md#run-the-simulated-demo)
+
+`make build-ai` builds the multi-stage, non-root image with headless OpenCV.
+The CPU PyTorch wheel index is the default. The GPU override supplies
+`TORCH_INDEX_URL` for CUDA wheels. Use the web preview with the container
+and reserve `--show` for a desktop OpenCV installation.
 
 The CLI reads `VG_` settings from the environment and `.env` in the working
 directory. `VG_TRITON_URL` defaults to `localhost:8001`. Set
@@ -23,6 +49,7 @@ directory. `VG_TRITON_URL` defaults to `localhost:8001`. Set
 to enable publishing. The engine accepts that token name and supports
 `VG_AI_SERVICE_TOKEN` as an override. `VG_PREVIEW_FPS` sets the preview cap.
 `VG_EVIDENCE_ENABLED` and `VG_EVIDENCE_SPOOL_DIR` control optional evidence.
+Set `VG_EVIDENCE_LOCAL_ONLY=true` to capture evidence to a bounded local spool.
 CLI flags override settings. [Full settings example](../../.env.example)
 
 The older `BACKEND_EVENT_URL`, `RUNTIME_CONFIG_POLL_SECONDS`,

@@ -24,6 +24,37 @@ The base service ports bind to loopback. Nginx serves the web build and proxies
 deployment because recent frames and WebSocket subscriptions live in that
 worker's memory.
 
+## Run the simulated demo
+
+Run `make demo` and open [http://localhost:3000](http://localhost:3000).
+Sign in with `visionguard.demo@gmail.com` and `visionguard-demo`, then open
+`demo-factory`. The scene loops every 36 simulated seconds and raises
+missing-helmet and restricted-zone alerts, followed by a fall warning and
+escalation. The engine automatically registers the camera and creates its zone.
+
+The `visionguard-demo` Compose project uses its own PostgreSQL volume and
+the same default host ports as the base project. Stop the base or GPU stack
+before starting it, or assign distinct ports. Runtime memory limits are
+384 MiB each for PostgreSQL and the API, 64 MiB each for the web app and
+Adminer, and 1 GiB for the engine. The engine is limited to 1.5 CPUs.
+
+Set `DEMO_USER_EMAIL` and `DEMO_USER_PASSWORD` before the first startup
+to choose different credentials. The API requires a Gmail address and
+seeds only a missing account. Existing accounts retain their passwords.
+The base deployment leaves demo seeding disabled.
+
+The engine keeps up to 24 completed evidence files per camera in its
+container. To copy the JPEGs and any completed fall clip, run the following
+before stopping the demo. Web evidence links require uploaded Azure objects.
+
+```sh
+docker compose -f deploy/compose.yml -f deploy/compose.demo.yml -p visionguard-demo \
+  cp ai-engine:/var/lib/visionguard/evidence_spool/local/demo-factory ./demo-evidence
+```
+
+Use `make demo-down` to stop the stack and `make build-ai` to build only the
+CPU engine image. [Demo design](adr/0006-simulated-demo-mode.md)
+
 ## Run camera inference
 
 1. Use a host with an NVIDIA GPU and NVIDIA Container Toolkit. Provision the
@@ -44,6 +75,25 @@ or an RTSP or HTTP stream as the source. Each `--camera` takes a unique ID and
 key. Add `--show` on a desktop to see the OpenCV overlay and press `q` to stop.
 Use `--loop-video` to replay file sources. If a camera was created in the
 dashboard, use its saved ID and key for the host process.
+
+### Run the engine in the GPU stack
+
+The optional `engine` profile builds the AI image with CUDA PyTorch
+and connects to Triton at `triton-server:8001`. Set `VG_GPU_CAMERA` to the
+camera spec and launch the profile.
+
+```sh
+VG_GPU_CAMERA='1:gate:rtsp://camera.example/stream' COMPOSE_PROFILES=engine make up-gpu
+```
+
+For USB input, uncomment the `devices` and `group_add` entries in
+[`deploy/compose.gpu.yml`](../deploy/compose.gpu.yml) and use
+`VG_GPU_CAMERA=1:gate:/dev/video0`. Set `VG_VIDEO_GID` to the group ID
+reported by `stat -c %g /dev/video0` on the host. For file input, mount the file into
+the container and put its container path in the camera spec. The image
+uses headless OpenCV. Set `TORCH_INDEX_URL` to select a different PyTorch
+wheel index. The GPU passthrough setting in the override controls whether
+the engine can also access a GPU. Triton has its own GPU reservation.
 
 ## Enable evidence
 

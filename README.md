@@ -41,20 +41,35 @@ PostgreSQL and serves the React dashboard over REST and WebSocket.
 
 ## Quick start
 
-Use Python 3.12, Node.js 22, and Docker Compose. Run these commands from the
-repository root with a virtual environment active.
+### Try it without a GPU
+
+From the repository root, run with Docker Compose installed.
+
+```sh
+make demo
+```
+
+Open [http://localhost:3000](http://localhost:3000) and log in with
+`visionguard.demo@gmail.com` and `visionguard-demo`. Open the
+`demo-factory` camera to watch restricted-zone, PPE, and fall alerts.
+The scene and model responses are simulated. [Demo design](docs/adr/0006-simulated-demo-mode.md)
+
+Run `make demo-down` to stop the demo.
+
+### Run with a GPU and real cameras
+
+Use a host with an NVIDIA GPU and NVIDIA Container Toolkit. For the host
+engine workflow, install the development dependencies with Python 3.12 and
+Node.js 22 from the repository root.
 
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
 cp .env.example .env
 make setup
-make up
 ```
 
-The dashboard opens at `http://localhost:3000`. To run camera inference, use
-a host with NVIDIA Container Toolkit and a GPU. Prepare the verified ONNX
-files from a local model repository or a mirror. The release assets are
+Prepare the verified ONNX files from a local model repository or a mirror. The release assets are
 pending, so `make models` without a source works once the files are present
 or the release URLs are configured. [Model artifacts](models/README.md)
 
@@ -67,8 +82,9 @@ make run ARGS='--camera 1:gate:0 --backend-event-url http://localhost:8080/api/v
 The engine runs on the host. Camera source `0` selects a USB camera and can be
 replaced with a video file or stream URL. The local service token comes from
 `.env`. Set `VG_BACKEND_EVENT_URL` there to omit the CLI URL flag. Evidence
-capture also requires Azure settings on the API and `VG_EVIDENCE_ENABLED=true`
-on the engine. [Deployment guide](docs/deployment.md)
+capture and browser playback use Azure settings on the API and `VG_EVIDENCE_ENABLED=true`
+on the engine. The deployment guide also covers running the engine as part of
+the GPU Compose stack. [Deployment guide](docs/deployment.md)
 
 ## Project structure
 
@@ -79,7 +95,7 @@ services/
   web/          Operator dashboard
 models/         Triton configs, artifact manifest, and model cards
 research/       Training notebooks and ONNX export scripts
-deploy/         Base and GPU Compose files
+deploy/         Base, demo, and GPU Compose files
 docs/           Architecture, runbooks, and decision records
 scripts/        Model downloader
 ```
@@ -93,6 +109,7 @@ scripts/        Model downloader
 - [Keep the newest frame and drop stale queued work](docs/adr/0003-latest-frame-and-drop-oldest.md)
 - [Push binary JPEG previews over WebSocket](docs/adr/0004-binary-websocket-preview.md)
 - [Presign, upload, and complete evidence](docs/adr/0005-evidence-upload-lifecycle.md)
+- [Provide a simulated demo without a GPU](docs/adr/0006-simulated-demo-mode.md)
 
 ## Performance
 
@@ -110,7 +127,6 @@ camera resolution, and analytics settings.
 - Cross-camera Re-ID with OSNet was prototyped and removed from v2 to keep the
   pipeline focused on camera-local tracking.
 - Add role-based access control for operators and administrators.
-- Add a GPU-free demo mode with sample video and simulated events.
 - Benchmark multi-camera throughput and evaluate fall detection on field footage.
 
 ## Acknowledgements

@@ -5,6 +5,17 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- CPU-only factory demo with a seeded dashboard login, an automatic restricted
+  zone, live alerts, and local evidence capture.
+- Multi-stage AI engine image, an optional GPU engine profile, and
+  `make demo`, `make demo-down`, and `make build-ai`.
+
+### Changed
+
+- Added per-service memory limits to the base and demo Compose stacks.
+
 ### [2.0.0]
 
 #### Added

@@ -28,13 +28,9 @@ class RunnerOptions:
     log_level: str
 
 
-def parse_source(raw: str) -> str | int:
-    return int(raw) if raw.isdigit() else raw
-
-
 def parse_camera_spec(raw: str) -> CameraConfig:
     """Parse ID:KEY:SOURCE while preserving colons inside RTSP/HTTP URLs."""
-    from visionguard_ai.ingest.camera import CameraConfig
+    from visionguard_ai.ingest.camera import CameraConfig, parse_source
 
     parts = raw.split(":", 2)
     if len(parts) != 3 or not parts[0] or not parts[1] or not parts[2]:
@@ -45,7 +41,11 @@ def parse_camera_spec(raw: str) -> CameraConfig:
         camera_id = int(parts[0])
     except ValueError as exc:
         raise argparse.ArgumentTypeError("Camera ID must be an integer") from exc
-    return CameraConfig(camera_id=camera_id, camera_key=parts[1], source=parse_source(parts[2]))
+    try:
+        source = parse_source(parts[2])
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from exc
+    return CameraConfig(camera_id=camera_id, camera_key=parts[1], source=source)
 
 
 def parse_layer2_models(raw: str) -> ModelToggles:
@@ -62,6 +62,12 @@ def parse_layer2_models(raw: str) -> ModelToggles:
 
 
 def _add_pipeline_arguments(parser: argparse.ArgumentParser, settings: Settings) -> None:
+    parser.set_defaults(
+        inference_backend=settings.inference_backend,
+        demo_user_email=settings.demo_user_email,
+        demo_user_password=settings.demo_user_password,
+        evidence_local_only=settings.evidence_local_only,
+    )
     parser.add_argument(
         "--camera",
         action="append",
@@ -127,7 +133,7 @@ def _add_pipeline_arguments(parser: argparse.ArgumentParser, settings: Settings)
         "--evidence",
         action=argparse.BooleanOptionalAction,
         default=settings.evidence_enabled,
-        help="capture evidence and upload directly to object storage using backend-signed URLs",
+        help="capture evidence (uploads by default, uses disk in local-only mode)",
     )
     parser.add_argument(
         "--evidence-spool-dir",
@@ -147,6 +153,7 @@ def _add_pipeline_arguments(parser: argparse.ArgumentParser, settings: Settings)
 
 def _run_pipeline(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     from visionguard_ai.delivery.api_client import register_runtime_cameras
+    from visionguard_ai.demo.scenario import FACTORY_SOURCE
     from visionguard_ai.orchestration.camera_process import DemoOptions
     from visionguard_ai.orchestration.supervisor import run_cameras
 
@@ -158,6 +165,11 @@ def _run_pipeline(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
         replace(camera, loop_file=True) if args.loop_video and not camera.is_live_source else camera
         for camera in args.camera
     ]
+    factory_ids = [camera.camera_id for camera in cameras if camera.source == FACTORY_SOURCE]
+    if args.inference_backend == "mock" and len(factory_ids) != len(cameras):
+        parser.error("VG_INFERENCE_BACKEND=mock requires demo://factory camera sources")
+    if factory_ids and args.inference_backend != "mock":
+        parser.error("demo://factory requires VG_INFERENCE_BACKEND=mock for inference")
     if args.backend_event_url and not args.ai_service_token:
         parser.error("--ai-service-token is required when backend publishing is enabled")
     if args.fall_threshold is not None and not 0 <= args.fall_threshold <= 1:
@@ -168,7 +180,7 @@ def _run_pipeline(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
         parser.error("--runtime-config-poll-seconds must be positive")
     if not 0 < args.preview_fps <= 30:
         parser.error("--preview-fps must be between 0 and 30")
-    if args.evidence and not args.backend_event_url:
+    if args.evidence and not args.evidence_local_only and not args.backend_event_url:
         parser.error("--evidence requires --backend-event-url")
     if (
         min(
@@ -201,16 +213,31 @@ def _run_pipeline(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
         backend_camera_status_url=args.backend_camera_status_url,
         fall_threshold=args.fall_threshold,
         log_level=args.log_level,
+        inference_backend=args.inference_backend,
+        evidence_local_only=args.evidence_local_only,
     )
+    if factory_ids and bool(args.demo_user_email) != bool(args.demo_user_password):
+        parser.error("Set both VG_DEMO_USER_EMAIL and VG_DEMO_USER_PASSWORD to seed factory zones")
     if options.backend_event_url and not args.skip_camera_registration:
         register_runtime_cameras(cameras, options)
+    if factory_ids and options.backend_event_url and args.demo_user_email:
+        from visionguard_ai.demo.bootstrap import ensure_factory_zones
+
+        ensure_factory_zones(
+            options.backend_event_url,
+            factory_ids,
+            args.demo_user_email,
+            args.demo_user_password.get_secret_value(),
+        )
 
     return run_cameras(cameras, options)
 
 
 def _add_ingest_arguments(parser: argparse.ArgumentParser) -> None:
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--source", default="0", help="USB index, video file, RTSP, or HTTP source")
+    source.add_argument(
+        "--source", default="0", help="USB index, video file, RTSP/HTTP URL, or demo://factory"
+    )
     source.add_argument(
         "--camera",
         action="append",
@@ -235,16 +262,22 @@ def _add_ingest_arguments(parser: argparse.ArgumentParser) -> None:
 
 
 def _run_ingest(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    from visionguard_ai.ingest.camera import parse_source
+
     if args.camera:
         if args.camera_id is not None or args.camera_key is not None:
             parser.error("--camera-id and --camera-key are for single-camera ingest")
         return _run_multi_ingest(args, parser)
     if args.loop_video:
         parser.error("--loop-video requires --camera")
-    return _run_single_ingest(args)
+    try:
+        source = parse_source(args.source)
+    except ValueError as exc:
+        parser.error(str(exc))
+    return _run_single_ingest(args, source)
 
 
-def _run_single_ingest(args: argparse.Namespace) -> int:
+def _run_single_ingest(args: argparse.Namespace, source: str | int) -> int:
     import cv2
 
     from visionguard_ai.ingest.camera import CameraConfig, CameraIngest
@@ -252,7 +285,7 @@ def _run_single_ingest(args: argparse.Namespace) -> int:
     config = CameraConfig(
         camera_id=1 if args.camera_id is None else args.camera_id,
         camera_key="cam1" if args.camera_key is None else args.camera_key,
-        source=parse_source(args.source),
+        source=source,
     )
     prefix = f"camera_id={config.camera_id} camera_key={config.camera_key}"
     ingest = CameraIngest(
