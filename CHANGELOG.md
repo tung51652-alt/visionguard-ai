@@ -7,6 +7,7 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- ONNX model artifacts published as the `models-v1` GitHub release; `make models` downloads and verifies them.
 - Demo GIF, dashboard screenshots and first CPU performance measurements in the README.
 - CPU-only factory demo with a seeded dashboard login, an automatic restricted
   zone, live alerts, and JPEG and MP4 evidence playback.

@@ -3,42 +3,42 @@
     "name": "yolo_pose",
     "version": "1",
     "file": "models/triton/yolo_pose/1/model.onnx",
-    "url": "https://github.com/<OWNER>/visionguard-ai/releases/download/models-v1/yolo_pose.onnx",
+    "url": "https://github.com/tung51652-alt/visionguard-ai/releases/download/models-v1/yolo_pose.onnx",
     "sha256": "3a73b7ca229bead3f26ef08ac5eadf5907ab779d0901eeda97f3dcb0b3dc2a4b"
   },
   {
     "name": "fall_model",
     "version": "1",
     "file": "models/triton/fall_model/1/model.onnx",
-    "url": "https://github.com/<OWNER>/visionguard-ai/releases/download/models-v1/fall_model.onnx",
+    "url": "https://github.com/tung51652-alt/visionguard-ai/releases/download/models-v1/fall_model.onnx",
     "sha256": "def10f3e2a0563c6dcae3e5b9e27d9a31bd98186694545151553502bfeb39ebc"
   },
   {
     "name": "ppe_head",
     "version": "1",
     "file": "models/triton/ppe_head/1/model.onnx",
-    "url": "https://github.com/<OWNER>/visionguard-ai/releases/download/models-v1/ppe_head.onnx",
+    "url": "https://github.com/tung51652-alt/visionguard-ai/releases/download/models-v1/ppe_head.onnx",
     "sha256": "8b8927ed61cc8c096777f95fa675c1adad525729531c147024252fb41f08a351"
   },
   {
     "name": "ppe_face",
     "version": "1",
     "file": "models/triton/ppe_face/1/model.onnx",
-    "url": "https://github.com/<OWNER>/visionguard-ai/releases/download/models-v1/ppe_face.onnx",
+    "url": "https://github.com/tung51652-alt/visionguard-ai/releases/download/models-v1/ppe_face.onnx",
     "sha256": "39c9df291d2e64c0deff45044451ff94c0040c44dfcfecfe965d54d52d803a50"
   },
   {
     "name": "ppe_hand",
     "version": "1",
     "file": "models/triton/ppe_hand/1/model.onnx",
-    "url": "https://github.com/<OWNER>/visionguard-ai/releases/download/models-v1/ppe_hand.onnx",
+    "url": "https://github.com/tung51652-alt/visionguard-ai/releases/download/models-v1/ppe_hand.onnx",
     "sha256": "ce3c669866b649dceda1686c940b204d400f11c5dbd706d92f8033cc807b89c4"
   },
   {
     "name": "ppe_torso",
     "version": "1",
     "file": "models/triton/ppe_torso/1/model.onnx",
-    "url": "https://github.com/<OWNER>/visionguard-ai/releases/download/models-v1/ppe_torso.onnx",
+    "url": "https://github.com/tung51652-alt/visionguard-ai/releases/download/models-v1/ppe_torso.onnx",
     "sha256": "137b146e8af3ff58bd918274410c16ef3da3c5bd7bcd11aab9da8ef0e9f3ffac"
   }
 ]
