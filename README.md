@@ -26,7 +26,9 @@ and restricted-zone incursions, with live alerts and reviewable evidence.
 
 ## Architecture
 
-![Pipeline from cameras through the AI engine, Triton and FastAPI to the operator dashboard](docs/assets/visionguard-system-architecture.svg)
+[![VisionGuard architecture: AI engine per camera, shared Triton GPU server, FastAPI backend, storage and web console](docs/assets/visionguard-system-architecture.svg)](docs/assets/architecture.excalidraw)
+
+The diagram links to its Excalidraw source; open it at [excalidraw.com](https://excalidraw.com) to edit.
 
 `orchestration` starts one AI process per camera. `ingest` keeps the latest
 frame, and `perception` calls shared Triton inference and assigns camera-local
