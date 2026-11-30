@@ -1,6 +1,6 @@
 from typing import ClassVar
 
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     AI_SERVICE_TOKEN: str = "local-ai-service-token-change-me"
     ALGORITHM: ClassVar[str] = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: ClassVar[int] = 60 * 24
+
+    DEMO_SEED_USER: bool = False
+    DEMO_USER_EMAIL: str | None = None
+    DEMO_USER_PASSWORD: SecretStr | None = None
 
     DATABASE_URL: str = (
         "postgresql+psycopg2://postgres:industrial_safety_dev@localhost:5432/industrial_safety"

@@ -9,13 +9,21 @@ from sqlalchemy import text
 
 from visionguard_api.api.v1.api import api_router
 from visionguard_api.core.config import settings
-from visionguard_api.db.session import engine
+from visionguard_api.db.session import SessionLocal, engine
 from visionguard_api.realtime.ws import alerts_endpoint, camera_frames_endpoint
+from visionguard_api.services.demo_seed import seed_demo_user
 from visionguard_api.workers.retention import _retention_loop
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    if settings.DEMO_SEED_USER:
+        if not settings.DEMO_USER_EMAIL or settings.DEMO_USER_PASSWORD is None:
+            raise ValueError("Demo seeding requires DEMO_USER_EMAIL and DEMO_USER_PASSWORD")
+        with SessionLocal() as db:
+            seed_demo_user(
+                db, settings.DEMO_USER_EMAIL, settings.DEMO_USER_PASSWORD.get_secret_value()
+            )
     task = asyncio.create_task(_retention_loop())
     try:
         yield
