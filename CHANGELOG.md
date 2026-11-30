@@ -1,0 +1,34 @@
+# Changelog
+
+This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### [2.0.0]
+
+#### Added
+
+- Environment-backed settings, configurable process logging, and a unified CLI.
+- Make targets, Ruff and mypy configuration, pre-commit hooks, and CI for all three services.
+- A SHA-256 model manifest, a verified artifact downloader, and model cards.
+- English service guides, architecture decision records, and the MIT license.
+
+#### Changed
+
+- Organized the camera engine, API, and web dashboard into independent service directories.
+- Split the camera pipeline into ingestion, perception, analytics, delivery, and orchestration modules.
+- Moved Triton configuration, research code, and Compose files into dedicated directories.
+- Moved versioned ONNX artifacts out of Git and documented how to provision them.
+
+#### Removed
+
+- Removed the experimental OSNet Re-ID path and obsolete prototype code.
+
+## [1.0.0] MVP
+
+### Added
+
+- Camera-local tracking and per-camera fall, PPE, and restricted-zone analytics.
+- Live camera previews, operator alerts, and a violation dashboard.
+- PostgreSQL persistence and Azure Blob evidence uploads.

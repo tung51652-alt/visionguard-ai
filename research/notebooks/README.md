@@ -38,7 +38,7 @@ downloads the pose model and extracts poses for 48 videos, caching them in
 `pose_cache/`.
 
 Use cell 22 to recalculate the threshold for a different beta, then update
-`threshold` in the repo-root `weights/fall_model/inference_config.json`.
+`threshold` in the [packaged inference contract](../../services/ai-engine/src/visionguard_ai/analytics/fall/inference_config.json).
 This threshold change uses the existing model artifact.
 
 The pose extraction output omits repetitive deprecation warnings. Training

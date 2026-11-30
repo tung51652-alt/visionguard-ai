@@ -1,10 +1,9 @@
 # VisionGuard AI documentation
 
-- [Architecture](architecture.md) describes the runtime layers, data and control flows, and code layout.
-- [System overview](system-overview.md) introduces the services and local entry points.
-- [Data flow](data-flow.md) follows frames, events, and evidence through the system.
-- [Models and analytics](models-and-analytics.md) documents model inputs, thresholds, and per-camera analytics.
-- [API notes](api.md) records the MVP API and integration contracts.
-- [Technology stack](technology-stack.md) lists the technologies in use.
-- [Operational notes](operational-notes.md) covers service startup and the live preview, model toggle, and evidence behavior.
-- [Editable architecture diagram](assets/system-architecture.drawio)
+- [Architecture](architecture.md) covers services, process ownership and communication boundaries.
+- [Data flow](data-flow.md) traces camera frames, control updates, previews, events and evidence.
+- [API](api.md) lists REST, internal and WebSocket contracts.
+- [Models](models.md) describes the analytics branches and links to the six model cards.
+- [Development](development.md) covers setup, conventions and tests.
+- [Deployment](deployment.md) covers local Compose, GPU inference and evidence configuration.
+- [Architecture decisions](../README.md#design-decisions) record the alternatives considered for the runtime design.
