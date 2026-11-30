@@ -5,12 +5,13 @@ The per-model `config.pbtxt` files define the serving contract. Shapes below
 include batch dimension `N`. The [manifest](manifest.json) pins the SHA-256 of
 each file from the original Triton model repository.
 
-From the project root, run `make models` to verify artifacts already on disk.
-For a local copy of the original repository, use
+From the project root, run `make models` to download the six files from the
+[`models-v1` release](https://github.com/tung51652-alt/visionguard-ai/releases/tag/models-v1)
+and verify their SHA-256 checksums. Files already on disk are verified and kept.
+For a local copy of a Triton model repository, use
 `make models MODEL_ARGS='--local-from /path/to/triton_model_repo'`. For a
 mirror, set `MODELS_BASE_URL` to the directory serving the six
-`<name>.onnx` files. The GitHub Release URLs use an owner placeholder pending
-publication of `models-v1`.
+`<name>.onnx` files.
 
 ## yolo_pose
 

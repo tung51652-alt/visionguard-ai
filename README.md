@@ -3,7 +3,11 @@
 Monitor industrial cameras in real time for falls, missing protective equipment,
 and restricted-zone incursions, with live alerts and reviewable evidence.
 
-<!-- TODO: Link the CI, MIT license, and Python 3.12 badges once the public repository is available. -->
+[![CI](https://github.com/tung51652-alt/visionguard-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tung51652-alt/visionguard-ai/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
+![TypeScript](https://img.shields.io/badge/typescript-React%2019-3178c6.svg)
+
 ![Simulated factory demo: zone entry, missing helmet and a fall escalating to a critical alert](docs/assets/demo.gif)
 
 ## Features
@@ -74,12 +78,12 @@ cp .env.example .env
 make setup
 ```
 
-Prepare the verified ONNX files from a local model repository or a mirror. The release assets are
-pending, so `make models` without a source works once the files are present
-or the release URLs are configured. [Model artifacts](models/README.md)
+`make models` downloads the ONNX files from the
+[`models-v1` release](https://github.com/tung51652-alt/visionguard-ai/releases/tag/models-v1)
+and verifies their checksums. [Model artifacts](models/README.md)
 
 ```sh
-make models MODEL_ARGS='--local-from /path/to/triton_model_repo'
+make models
 make up-gpu
 make run ARGS='--camera 1:gate:0 --backend-event-url http://localhost:8080/api/v1/internal/events'
 ```
