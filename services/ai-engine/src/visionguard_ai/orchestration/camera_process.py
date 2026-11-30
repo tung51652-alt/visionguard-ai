@@ -14,12 +14,14 @@ from visionguard_ai.analytics.runtime import CameraLayer2Config, Layer2Runtime, 
 from visionguard_ai.delivery.api_client import RuntimeConfigClient
 from visionguard_ai.delivery.event_bus import EventBus, HttpEventTransport
 from visionguard_ai.delivery.evidence import EvidenceCapture, EvidenceUploader
+from visionguard_ai.delivery.evidence.local import LocalEvidenceSink
 from visionguard_ai.domain.events import CameraStatus, CameraStatusEvent
+from visionguard_ai.inference import create_inference
 from visionguard_ai.ingest.camera import CameraConfig, CameraIngest
 from visionguard_ai.logging import configure_logging
-from visionguard_ai.perception.pose_client import PoseClient
 from visionguard_ai.perception.processor import Layer1MetricsSnapshot, Layer1Processor
 from visionguard_ai.perception.tracker import BotSortAdapter
+from visionguard_ai.settings import InferenceBackend
 from visionguard_ai.visualization.overlay import OverlayStateStore, draw_tracking_overlay
 
 logger = logging.getLogger(__name__)
@@ -47,6 +49,8 @@ class DemoOptions:
     backend_camera_status_url: str | None = None
     fall_threshold: float | None = None
     log_level: str = "INFO"
+    inference_backend: InferenceBackend = "triton"
+    evidence_local_only: bool = False
 
 
 def draw_overlay(
@@ -78,19 +82,25 @@ def run_camera_process(
     evidence_uploader = None
     evidence_capture = None
     if options.evidence_enabled:
-        if options.backend_event_url is None or not options.ai_service_token:
-            raise RuntimeError("Evidence upload requires backend URL and AI service token")
         camera_spool = Path(options.evidence_spool_dir)
-        evidence_uploader = EvidenceUploader(
-            options.backend_event_url,
-            options.ai_service_token,
-            camera_spool / config.camera_key,
-            camera_id=config.camera_id,
-        )
+        evidence_sink: LocalEvidenceSink | EvidenceUploader
+        if options.evidence_local_only:
+            camera_spool /= "local"
+            evidence_sink = LocalEvidenceSink(camera_spool / config.camera_key)
+        else:
+            if options.backend_event_url is None or not options.ai_service_token:
+                raise RuntimeError("Evidence upload requires backend URL and AI service token")
+            evidence_uploader = EvidenceUploader(
+                options.backend_event_url,
+                options.ai_service_token,
+                camera_spool / config.camera_key,
+                camera_id=config.camera_id,
+            )
+            evidence_sink = evidence_uploader
         evidence_capture = EvidenceCapture(
             config.camera_key,
             camera_spool,
-            evidence_uploader.submit,
+            evidence_sink.submit,
             sample_fps=options.evidence_sample_fps,
             pre_seconds=options.evidence_pre_seconds,
             post_seconds=options.evidence_post_seconds,
@@ -125,13 +135,15 @@ def run_camera_process(
         publish_camera_status(status, message)
 
     ingest = CameraIngest(config, status_callback=on_ingest_status)
-    pose = PoseClient(
+    inference = create_inference(
+        options.inference_backend,
         url=options.triton_url,
-        conf_thresh=options.confidence,
-        iou_thresh=options.iou,
+        confidence=options.confidence,
+        iou=options.iou,
+        camera_id=config.camera_id,
     )
     tracker = BotSortAdapter(frame_rate=config.fps)
-    processor = Layer1Processor(config.camera_key, pose, tracker)
+    processor = Layer1Processor(config.camera_key, inference.pose, tracker)
     overlay_store = OverlayStateStore()
 
     def on_layer2_event(event) -> None:
@@ -167,6 +179,8 @@ def run_camera_process(
         on_event=on_layer2_event,
         on_track_update=on_track_update,
         on_models_changed=on_models_changed,
+        create_fall=inference.create_fall,
+        create_ppe=inference.create_ppe,
     )
     layer2.start()
     runtime_config = None

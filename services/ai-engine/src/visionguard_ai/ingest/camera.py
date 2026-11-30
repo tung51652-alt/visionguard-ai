@@ -9,10 +9,18 @@ from dataclasses import dataclass, field
 
 import cv2
 
+from visionguard_ai.demo.scenario import FACTORY_SOURCE, FactoryStream
 from visionguard_ai.domain.events import CapturedFrame
 from visionguard_ai.ingest.frame_buffer import LatestFrameBuffer
 
 StatusCallback = Callable[[str, str], None]
+
+
+def parse_source(raw: str) -> str | int:
+    """Parse USB indexes and validate supported synthetic sources."""
+    if raw.startswith("demo://") and raw != FACTORY_SOURCE:
+        raise ValueError(f"Unknown demo source: {raw}. Use {FACTORY_SOURCE}")
+    return int(raw) if raw.isdigit() else raw
 
 
 @dataclass(frozen=True)
@@ -98,7 +106,11 @@ class CameraIngest:
         self.config = config
         self.buffer = buffer or LatestFrameBuffer()
         self._status_callback = status_callback
-        self._stream = CameraStream(config)
+        self._stream = (
+            FactoryStream(config.width, config.height, config.fps)
+            if config.source == FACTORY_SOURCE
+            else CameraStream(config)
+        )
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self.reconnect_count = 0
@@ -185,8 +197,8 @@ class CameraIngest:
                 frame_height=height,
             )
             self.buffer.publish(captured)
-            # File input has no hardware clock. Preserve its native pace so
-            # visual demos and temporal fall windows use real elapsed time.
+            # Files and synthetic streams lack a hardware clock. Pace them so
+            # temporal fall windows use real elapsed time.
             if not self.config.is_live_source and self._stop.wait(
                 self._stream.frame_interval_seconds()
             ):
