@@ -179,7 +179,7 @@
 <text x="-284.80" y="-77.18" font-family="Cascadia, Fira Code, monospace" font-size="26" fill="#9c36b5" text-anchor="start"><tspan x="-284.80" dy="0">Triton Inference Server   GPU</tspan></text>
 </g>
 <g transform="translate(358.84,825.18)">
-<text x="-148.88" y="82.82" font-family="Cascadia, Fira Code, monospace" font-size="16" fill="#1971c2" text-anchor="start"><tspan x="-148.88" dy="0">triton_model_repo/</tspan></text>
+<text x="-148.88" y="82.82" font-family="Cascadia, Fira Code, monospace" font-size="16" fill="#1971c2" text-anchor="start"><tspan x="-148.88" dy="0">models/triton/</tspan></text>
 </g>
 <g transform="translate(358.84,825.18)">
 <path d="M573.40 -45.31 L785.38 -47.16 L786.26 73.95 L574.49 76.19" stroke="none" fill="#eebefa"/>
@@ -212,7 +212,7 @@
 <text x="1235.74" y="33.82" font-family="Cascadia, Fira Code, monospace" font-size="13" fill="#868e96" text-anchor="start"><tspan x="1235.74" dy="0">ONNX Runtime</tspan></text>
 </g>
 <g transform="translate(358.84,825.18)">
-<text x="75.20" y="164.82" font-family="Cascadia, Fira Code, monospace" font-size="15" fill="#868e96" text-anchor="start"><tspan x="75.20" dy="0">osnet_reid đã export nhưng chưa được gọi</tspan></text>
+<text x="75.20" y="164.82" font-family="Cascadia, Fira Code, monospace" font-size="15" fill="#868e96" text-anchor="start"><tspan x="75.20" dy="0">Camera-local BoT-SORT tracking</tspan></text>
 </g>
 <g transform="translate(358.84,825.18)">
 <path d="M-313.54 213.65 L626.46 215.84 L625.32 663.18 L-313.97 664.68" stroke="none" fill="#e3fafc"/>

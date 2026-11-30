@@ -151,7 +151,7 @@
         <mxCell id="c_export" value="Export scripts&lt;br&gt;PyTorch/Keras → ONNX" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.8;fontSize=13;align=center;verticalAlign=middle;fontColor=#111827;fontStyle=1;spacing=9;" parent="1" vertex="1">
           <mxGeometry x="1280" y="1075" width="210" height="70" as="geometry" />
         </mxCell>
-        <mxCell id="c_models" value="Runtime model files&lt;br&gt;triton_model_repo/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.8;fontSize=13;align=center;verticalAlign=middle;fontColor=#111827;fontStyle=1;spacing=9;" parent="1" vertex="1">
+        <mxCell id="c_models" value="Runtime model files&lt;br&gt;models/triton/" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#0284C7;strokeWidth=1.8;fontSize=13;align=center;verticalAlign=middle;fontColor=#111827;fontStyle=1;spacing=9;" parent="1" vertex="1">
           <mxGeometry x="1540" y="1075" width="220" height="70" as="geometry" />
         </mxCell>
         <mxCell id="e1" edge="1" parent="1" source="c_user" target="c_ui" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;strokeColor=#2563EB;strokeWidth=2;orthogonalLoop=1;jettySize=auto;endFill=1;fontColor=#1F2937;fontSize=12;labelBackgroundColor=#FFFFFF;whiteSpace=wrap;exitX=.5;exitY=1;entryX=.5;entryY=0;labelBorderColor=#E5E7EB;spacing=5;" value="interactions">
