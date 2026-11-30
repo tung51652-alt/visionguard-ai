@@ -1,0 +1,38 @@
+{
+  "max_frames": 60,
+  "num_features": 85,
+  "keypoint_order": [
+    "nose",
+    "left_eye",
+    "right_eye",
+    "left_ear",
+    "right_ear",
+    "left_shoulder",
+    "right_shoulder",
+    "left_elbow",
+    "right_elbow",
+    "left_wrist",
+    "right_wrist",
+    "left_hip",
+    "right_hip",
+    "left_knee",
+    "right_knee",
+    "left_ankle",
+    "right_ankle"
+  ],
+  "min_keypoint_confidence": 0.2,
+  "threshold": 0.05,
+  "frame_index_base": 1,
+  "_notes": {
+    "source": "Reconstructed from the training notebook (cell 21); the original file was not shipped with the model.",
+    "threshold_policy": "0.05 chosen by F2 (recall-oriented) on the 2026-07-18 validation split. Test set: fall recall 0.70 (up from 0.45 at the previous 0.525 threshold), precision 0.83. The low threshold relies on M/N debouncing to suppress false alarms; field precision will be lower than test because falls are rare (base rate). Field-test gate recall>=0.8 not yet met.",
+    "threshold_prev_f1macro": 0.525,
+    "pose_source": "YOLO11n-pose, imgsz=640, conf=0.25 - must match at inference time",
+    "window_seconds_realtime": 1.0,
+    "min_real_points_per_window": 8,
+    "still_down_confirmation_seconds": 5.0,
+    "recovery_confirmation_seconds": 2.0,
+    "still_down_vote_ratio": 0.6,
+    "still_down_min_valid_frames": 3
+  }
+}

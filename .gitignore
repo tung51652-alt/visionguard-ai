@@ -10,16 +10,16 @@ __pycache__/
 *.pyd
 .pytest_cache/
 
-# Database files
-database/factory.db
-
+# Triton model artifacts
+models/triton/*/1/
+/weights/
 
 # User test media
 test_media/
 
 # Node / frontend
-frontend/node_modules/
-frontend/dist/
+node_modules/
+dist/
 
 # Standalone HTML doc (3.5MB — mermaid inlined, sinh lại được; PDF đã đủ để share)
 docs/pipeline-architecture.html

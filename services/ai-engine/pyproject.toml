@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "visionguard-ai"
+version = "0.1.0"
+description = "VisionGuard camera ingest, tracking, and safety analytics"
+requires-python = ">=3.12"
+dependencies = [
+    "opencv-python>=4.9.0.80",
+    "numpy>=1.24.0",
+    "tritonclient[grpc]>=2.40.0",
+    "boxmot>=19.0.0",
+    "requests>=2.31",
+    "imageio-ffmpeg>=0.5,<1",
+]
+
+[project.scripts]
+visionguard-ai = "visionguard_ai.cli:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<9", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"visionguard_ai.analytics.fall" = ["inference_config.json"]
+
+[tool.ruff]
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

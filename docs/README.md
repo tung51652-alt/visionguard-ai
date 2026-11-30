@@ -1,11 +1,10 @@
-# Chỉ mục tài liệu VisionGuard AI
+# VisionGuard AI documentation
 
-## Tài liệu chính
-
-- [Kiến trúc và luồng hoạt động chi tiết](SYSTEM_ARCHITECTURE_DETAILED.md): tài liệu onboarding chính, mô tả Layer 0-6, data plane, control plane, event, evidence, backend, database và UI.
-- [Tổng quan hệ thống ngắn](SYSTEM_OVERVIEW.md): bản đọc nhanh.
-- [Luồng hệ thống](SYSTEM_FLOW_DETAILED.md): ghi chú luồng runtime trước đây.
-- [Công nghệ sử dụng](TECHNOLOGY_STACK.md): vai trò của từng công nghệ.
-- [Sơ đồ Draw.io](architecture/system-architecture.drawio): sơ đồ kiến trúc có thể chỉnh sửa.
-
-Khi cần hiểu toàn bộ hệ thống hoặc bắt đầu tham gia dự án, hãy đọc `SYSTEM_ARCHITECTURE_DETAILED.md` trước.
+- [Architecture](architecture.md) describes the runtime layers, data and control flows, and code layout.
+- [System overview](system-overview.md) introduces the services and local entry points.
+- [Data flow](data-flow.md) follows frames, events, and evidence through the system.
+- [Models and analytics](models-and-analytics.md) documents model inputs, thresholds, and per-camera analytics.
+- [API notes](api.md) records the MVP API and integration contracts.
+- [Technology stack](technology-stack.md) lists the technologies in use.
+- [Operational notes](operational-notes.md) covers service startup and the live preview, model toggle, and evidence behavior.
+- [Editable architecture diagram](assets/system-architecture.drawio)
