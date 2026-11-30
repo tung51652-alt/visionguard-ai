@@ -7,14 +7,17 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Demo GIF, dashboard screenshots and first CPU performance measurements in the README.
 - CPU-only factory demo with a seeded dashboard login, an automatic restricted
-  zone, live alerts, and local evidence capture.
+  zone, live alerts, and JPEG and MP4 evidence playback.
+- Local API evidence storage with signed links and retention cleanup.
 - Multi-stage AI engine image, an optional GPU engine profile, and
   `make demo`, `make demo-down`, and `make build-ai`.
 
 ### Changed
 
 - Added per-service memory limits to the base and demo Compose stacks.
+- Translated the dashboard and API documentation messages to English.
 
 ### [2.0.0]
 

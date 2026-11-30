@@ -4,7 +4,7 @@ Monitor industrial cameras in real time for falls, missing protective equipment,
 and restricted-zone incursions, with live alerts and reviewable evidence.
 
 <!-- TODO: Link the CI, MIT license, and Python 3.12 badges once the public repository is available. -->
-<!-- TODO: Record a demo and embed ![VisionGuard AI in use](docs/assets/demo.gif). -->
+![Simulated factory demo: zone entry, missing helmet and a fall escalating to a critical alert](docs/assets/demo.gif)
 
 ## Features
 
@@ -16,6 +16,10 @@ and restricted-zone incursions, with live alerts and reviewable evidence.
 - Draw restricted-zone polygons and control each camera's analytics at runtime.
 - Filter violation history and view evidence through time-limited links.
 
+| Dashboard | Evidence review | Camera control |
+|---|---|---|
+| ![Dashboard with live camera grid and latest alerts](docs/assets/screenshot-dashboard.png) | ![Alert modal playing the H.264 fall clip](docs/assets/screenshot-evidence.png) | ![Camera card with per-model toggles and zone editor](docs/assets/screenshot-cameras.png) |
+
 ## Architecture
 
 ![Pipeline from cameras through the AI engine, Triton and FastAPI to the operator dashboard](docs/assets/visionguard-system-architecture.svg)
@@ -24,7 +28,8 @@ and restricted-zone incursions, with live alerts and reviewable evidence.
 frame, and `perception` calls shared Triton inference and assigns camera-local
 tracks through BoT-SORT. `analytics` dispatches zone, fall, and PPE work to
 separate threads. `delivery` sends events, telemetry, and JPEG previews to
-FastAPI and uploads evidence directly to Azure. The API stores metadata in
+FastAPI and uploads evidence through short-lived signed URLs to Azure Blob
+Storage or the API's local file store. The API stores metadata in
 PostgreSQL and serves the React dashboard over REST and WebSocket.
 [Architecture guide](docs/architecture.md) · [Data flow](docs/data-flow.md)
 
@@ -35,7 +40,7 @@ PostgreSQL and serves the React dashboard over REST and WebSocket.
 | Camera pipeline | Python 3.12, OpenCV, NumPy, BoxMOT |
 | Inference | NVIDIA Triton, ONNX Runtime, gRPC |
 | API and data | FastAPI, SQLAlchemy, Alembic, PostgreSQL 16 |
-| Evidence | Azure Blob Storage, FFmpeg H.264 |
+| Evidence | Azure Blob Storage or local disk, FFmpeg H.264 |
 | Dashboard | React, TypeScript, Vite, Nginx |
 | Local orchestration | Docker Compose, Make |
 
@@ -113,21 +118,28 @@ scripts/        Model downloader
 
 ## Performance
 
-The figures below are pending repeatable benchmarks on recorded hardware,
-camera resolution, and analytics settings.
+Spot measurements for one camera on a laptop (Intel Core i5-10300H, 7.6 GB RAM),
+read from the engine's telemetry after warm-up. They are indicative, not
+repeatable benchmarks.
 
-| Camera count | Hardware | Processing FPS per camera | Capture-to-tracking latency (p95) |
-|---:|---|---|---|
-| 1 | TBD | TBD | TBD |
-| 2 | TBD | TBD | TBD |
-| 4 | TBD | TBD | TBD |
+| Setup | Input | Processing FPS | Pose inference | Tracking | End-to-end latency |
+|---|---|---:|---:|---:|---:|
+| `make demo` (simulated inference) | 1280x720 synthetic | ~17 | <1 ms | 1-3 ms | 2-4 ms |
+| Real models, Triton 24.01 on CPU (3 cores) | 640x360 video | ~4.8 | ~180 ms | ~1 ms | ~200-225 ms |
+| Real models, Triton on GPU (GTX 1650) | TBD | TBD | TBD | TBD | TBD |
+
+On CPU the pose model dominates the latency, which is why production runs
+place Triton on a GPU ([ADR 0002](docs/adr/0002-shared-triton-inference.md)).
+Even at ~5 FPS the real pipeline raised PPE violations and suspected-fall
+warnings on recorded fall footage.
 
 ## Roadmap
 
 - Cross-camera Re-ID with OSNet was prototyped and removed from v2 to keep the
   pipeline focused on camera-local tracking.
 - Add role-based access control for operators and administrators.
-- Benchmark multi-camera throughput and evaluate fall detection on field footage.
+- Benchmark GPU and multi-camera throughput and evaluate fall detection on field footage.
+- Mark cameras offline when telemetry stops arriving (status currently stays at its last value).
 
 ## Acknowledgements
 
