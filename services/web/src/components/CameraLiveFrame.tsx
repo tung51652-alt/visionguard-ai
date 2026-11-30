@@ -62,6 +62,6 @@ export default function CameraLiveFrame({ camera, overlay, className }: Props) {
   }, [camera.id, camera.status, overlay]);
 
   return url
-    ? <img className={className} src={url} alt={`Xem trực tiếp ${camera.name}`} />
-    : <span className="material-symbols-outlined" aria-label={`${camera.name} đang ngoại tuyến`}>videocam_off</span>;
+    ? <img className={className} src={url} alt={`Live view of ${camera.name}`} />
+    : <span className="material-symbols-outlined" aria-label={`${camera.name} is offline`}>videocam_off</span>;
 }

@@ -15,7 +15,7 @@ export default function RegisterPage() {
     e.preventDefault();
     setError('');
     if (password !== confirmPassword) {
-      setError('Mật khẩu xác nhận không khớp.');
+      setError('Passwords do not match.');
       return;
     }
 
@@ -24,7 +24,7 @@ export default function RegisterPage() {
       await register(email, password);
       navigate('/login', { replace: true });
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : 'Không thể kết nối máy chủ.');
+      setError(reason instanceof ApiError ? reason.message : 'Could not connect to the server.');
     } finally {
       setSubmitting(false);
     }
@@ -35,7 +35,7 @@ export default function RegisterPage() {
       {/* Registration Header */}
       <div className={styles.header}>
         <h1 className={styles.title}>VisionGuard AI</h1>
-        <p className={styles.subtitle}>Tạo tài khoản mới</p>
+        <p className={styles.subtitle}>Create a new account</p>
       </div>
 
       {/* Register Form */}
@@ -59,7 +59,7 @@ export default function RegisterPage() {
 
         {/* Password */}
         <div className="input-group">
-          <label className="input-label" htmlFor="password">Mật khẩu</label>
+          <label className="input-label" htmlFor="password">Password</label>
           <div className="input-wrapper">
             <span className="material-symbols-outlined input-icon">lock</span>
             <input
@@ -76,7 +76,7 @@ export default function RegisterPage() {
 
         {/* Confirm Password */}
         <div className="input-group">
-          <label className="input-label" htmlFor="confirmPassword">Xác nhận Mật khẩu</label>
+          <label className="input-label" htmlFor="confirmPassword">Confirm password</label>
           <div className="input-wrapper">
             <span className="material-symbols-outlined input-icon">lock</span>
             <input
@@ -94,15 +94,15 @@ export default function RegisterPage() {
         {/* Submit Button */}
         {error && <p role="alert" style={{ color: 'var(--danger-color, #dc2626)', margin: 0 }}>{error}</p>}
         <button type="submit" disabled={submitting} className="btn btn-primary styles.submitBtn" style={{ width: '100%' }}>
-          {submitting ? 'Đang tạo...' : 'Tạo tài khoản'}
+          {submitting ? 'Creating account...' : 'Create account'}
         </button>
       </form>
 
       {/* Footer Link */}
       <div className={styles.footer}>
-        Đã có tài khoản?{' '}
+        Already have an account?{' '}
         <Link to="/login" className={styles.loginLink}>
-          Đăng nhập thay thế
+          Sign in
         </Link>
       </div>
     </>
