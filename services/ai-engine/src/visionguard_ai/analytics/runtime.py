@@ -9,11 +9,14 @@ from typing import Callable
 
 import numpy as np
 
-from ai_engine.analytics.crop_body import get_crop
-from ai_engine.analytics.fall import FallConfig, FallProcessor, TritonFallDetector
-from ai_engine.analytics.ppe_detection import PPEDetector
-from ai_engine.analytics.zone import ZoneChecker
-from ai_engine.contracts.event_schema import (
+from visionguard_ai.analytics.ppe.body_crop import get_crop
+from visionguard_ai.analytics.fall.classifier import TritonFallDetector
+from visionguard_ai.analytics.fall.preprocessing import FallConfig
+from visionguard_ai.analytics.fall.state_machine import FallProcessor
+from visionguard_ai.analytics.ppe.classifier import PPEDetector
+from visionguard_ai.analytics.ppe.stabilizer import PPEStateStabilizer
+from visionguard_ai.analytics.zone import ZoneChecker
+from visionguard_ai.domain.events import (
     FallDetectedEvent,
     FallSuspectedEvent,
     FallTask,
@@ -125,26 +128,6 @@ class Layer2Control:
             self._models = ModelToggles(**values)
             return self._models
 
-
-class PPEStateStabilizer:
-    """Require repeated PPE observations before changing visible/event state."""
-
-    def __init__(self, required_observations: int = 2) -> None:
-        self.required_observations = required_observations
-        self._candidates: dict[str, tuple[tuple[int, int, int, int], int]] = {}
-        self._stable: dict[str, tuple[int, int, int, int]] = {}
-
-    def observe(
-        self, track_id: str, state: tuple[int, int, int, int]
-    ) -> tuple[int, int, int, int] | None:
-        candidate, count = self._candidates.get(track_id, (state, 0))
-        count = count + 1 if candidate == state else 1
-        self._candidates[track_id] = (state, count)
-        current = self._stable.get(track_id)
-        if count < self.required_observations and current != state:
-            return None
-        self._stable[track_id] = state
-        return state
 
 class Layer2Runtime:
     """Dispatcher plus one consumer thread per active branch for one camera."""
@@ -398,12 +381,7 @@ class Layer2Runtime:
             self._processed["zone"] += 1
 
     def _run_fall(self) -> None:
-        config_path = (
-            Path(__file__).resolve().parents[2]
-            / "weights"
-            / "fall_model"
-            / "inference_config.json"
-        )
+        config_path = Path(__file__).resolve().parent / "fall" / "inference_config.json"
         processor = None
         processor_epoch = -1
         while not self._stop.is_set():
@@ -475,7 +453,7 @@ class Layer2Runtime:
                 self._last_ppe_state.clear()
                 processor_epoch = epoch
             try:
-                detector = detector or PPEDetector()
+                detector = detector or PPEDetector(triton_url=self.config.triton_url)
                 flags = detector.detect_violations(
                     get_crop(task.person_crop_bgr, task.relative_keypoints)
                 )

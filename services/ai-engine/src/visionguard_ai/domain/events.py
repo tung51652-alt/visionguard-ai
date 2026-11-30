@@ -1,4 +1,4 @@
-"""Authoritative contracts exchanged inside the AI pipeline and with backend."""
+"""Authoritative contracts exchanged inside the AI pipeline and with the API."""
 from __future__ import annotations
 
 import uuid
@@ -10,7 +10,7 @@ from typing import ClassVar, TypeAlias
 import numpy as np
 
 
-# Internal, in-memory messages. Arrays are never serialized to backend.
+# Internal, in-memory messages. Arrays are never serialized to the API.
 @dataclass(frozen=True)
 class CapturedFrame:
     """Layer 0 output: the freshest decoded BGR frame from one camera."""
@@ -84,7 +84,7 @@ class PpeTask:
     captured_at: float
 
 
-# External events. These are JSON-safe contracts sent to backend.
+# External events. These are JSON-safe contracts sent to the API.
 class ViolationType(str, Enum):
     PPE_VIOLATION = "PPE_VIOLATION"
     FALL_DETECTED = "FALL_DETECTED"

@@ -8,8 +8,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ai_engine.contracts.event_schema import CapturedFrame, TrackObservation, TrackedFrame
-from ai_engine.tracking.botsort_adapter import TrackerMatch
+from visionguard_ai.domain.events import CapturedFrame, TrackObservation, TrackedFrame
+from visionguard_ai.perception.tracker import TrackerMatch
 
 
 @dataclass(frozen=True)

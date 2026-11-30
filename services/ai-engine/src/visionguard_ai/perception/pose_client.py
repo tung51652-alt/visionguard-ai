@@ -7,7 +7,7 @@ model can live on Triton and tracking can run separately (BoxMOT):
     letterbox → uint8 CHW → gRPC yolo_pose → decode [56,8400] → NMS → rescale
 
 The uint8 input matches the exported graph (Cast + Div(255) are inside the ONNX,
-see export_scripts/export_pose.py), so this client sends raw bytes — 4x lighter
+see research/export/export_pose.py), so this client sends raw bytes — 4x lighter
 on the wire than float32.
 """
 import cv2

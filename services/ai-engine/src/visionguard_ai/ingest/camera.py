@@ -9,8 +9,8 @@ from typing import Callable, Optional
 
 import cv2
 
-from ai_engine.contracts.event_schema import CapturedFrame
-from ai_engine.ingest.latest_frame import LatestFrameBuffer
+from visionguard_ai.domain.events import CapturedFrame
+from visionguard_ai.ingest.frame_buffer import LatestFrameBuffer
 
 StatusCallback = Callable[[str, str], None]
 

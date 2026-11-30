@@ -7,7 +7,7 @@ import time
 from dataclasses import dataclass
 from typing import Optional
 
-from ai_engine.contracts.event_schema import CapturedFrame
+from visionguard_ai.domain.events import CapturedFrame
 
 
 @dataclass(frozen=True)

@@ -1,20 +1,15 @@
-import os
 import cv2
 import numpy as np
 import tritonclient.grpc as grpcclient
 
-import sys
-# Add parent directory to sys.path to allow config import when running directly
-sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from config import USE_GPU
 
 class PPEDetector:
-    def __init__(self, use_gpu=USE_GPU):
+    def __init__(self, triton_url: str = "localhost:8001"):
         """
         Initialize the gRPC client for PPE detection.
         """
         print("Đang kết nối tới Triton PPE Models...")
-        self.client = grpcclient.InferenceServerClient(url="localhost:8001")
+        self.client = grpcclient.InferenceServerClient(url=triton_url)
         
         # Save model names for Triton
         self.head_model = "ppe_head"

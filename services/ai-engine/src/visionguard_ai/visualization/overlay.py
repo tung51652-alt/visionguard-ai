@@ -8,14 +8,14 @@ from dataclasses import dataclass, replace
 import cv2
 import numpy as np
 
-from ai_engine.contracts.event_schema import (
+from visionguard_ai.domain.events import (
     FallDetectedEvent,
     FallSuspectedEvent,
     PPEViolationEvent,
     RestrictedZoneEvent,
     SafetyEvent,
 )
-from ai_engine.pipeline.layer2_runtime import LocalTrackUpdate
+from visionguard_ai.analytics.runtime import LocalTrackUpdate
 
 PPE_LABELS = {
     "no_helmet": "NO HELMET",

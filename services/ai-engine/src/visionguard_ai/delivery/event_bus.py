@@ -9,7 +9,7 @@ import time
 from abc import ABC, abstractmethod
 from typing import Callable
 
-from ai_engine.contracts.event_schema import (
+from visionguard_ai.domain.events import (
     CameraStatusEvent,
     DomainEvent,
     SafetyEvent,
