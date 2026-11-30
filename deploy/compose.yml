@@ -3,6 +3,7 @@ name: visionguard
 services:
   postgres:
     image: postgres:16
+    mem_limit: 384m
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-industrial_safety_dev}
@@ -19,6 +20,7 @@ services:
 
   adminer:
     image: adminer:4
+    mem_limit: 64m
     depends_on:
       postgres:
         condition: service_healthy
@@ -26,6 +28,7 @@ services:
       - "127.0.0.1:${ADMINER_PORT:-8081}:8080"
 
   api:
+    mem_limit: 384m
     build:
       context: ..
       dockerfile: services/api/Dockerfile
@@ -54,6 +57,7 @@ services:
       retries: 20
 
   web:
+    mem_limit: 64m
     build:
       context: ..
       dockerfile: services/web/Dockerfile

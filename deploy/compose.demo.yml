@@ -1,0 +1,31 @@
+services:
+  api:
+    mem_limit: 384m
+    environment:
+      AZURE_STORAGE_CONNECTION_STRING: ""
+      DEMO_SEED_USER: "true"
+      DEMO_USER_EMAIL: ${DEMO_USER_EMAIL:-visionguard.demo@gmail.com}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-visionguard-demo}
+
+  ai-engine:
+    build:
+      context: ../services/ai-engine
+    mem_limit: 1g
+    cpus: 1.5
+    init: true
+    stop_signal: SIGINT
+    command: ["run", "--camera", "1:demo-factory:demo://factory"]
+    environment:
+      VG_INFERENCE_BACKEND: mock
+      VG_BACKEND_EVENT_URL: http://api:8080/api/v1/internal/events
+      VG_AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-local-ai-service-token-change-me}
+      VG_DEMO_USER_EMAIL: ${DEMO_USER_EMAIL:-visionguard.demo@gmail.com}
+      VG_DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-visionguard-demo}
+      VG_LAYER2_MODELS: zone,fall,ppe
+      VG_EVIDENCE_ENABLED: "true"
+      VG_EVIDENCE_LOCAL_ONLY: "true"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    depends_on:
+      api:
+        condition: service_healthy

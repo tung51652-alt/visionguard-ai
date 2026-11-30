@@ -4,8 +4,9 @@ PYTHON ?= python3
 RUFF ?= ruff
 COMPOSE := docker compose -f deploy/compose.yml
 COMPOSE_GPU := $(COMPOSE) -f deploy/compose.gpu.yml
+COMPOSE_DEMO := $(COMPOSE) -f deploy/compose.demo.yml -p visionguard-demo
 
-.PHONY: help setup lint format test test-unit up up-gpu down logs models run
+.PHONY: help setup lint format test test-unit up up-gpu down logs models run demo demo-down build-ai
 
 help: ## Show available commands.
 	@awk 'BEGIN {FS = ":.*## "; print "VisionGuard commands"} /^[a-z-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -35,8 +36,17 @@ up: ## Build and start PostgreSQL, Adminer, the API, and the web app.
 up-gpu: ## Start the Compose stack with GPU-backed Triton.
 	$(COMPOSE_GPU) up -d --build
 
-down: ## Stop the Compose stack, including Triton if started.
-	$(COMPOSE_GPU) down
+demo: ## Build and start the simulated factory demo.
+	$(COMPOSE_DEMO) up -d --build
+
+demo-down: ## Stop the simulated factory demo.
+	$(COMPOSE_DEMO) down
+
+build-ai: ## Build the CPU AI engine image.
+	$(COMPOSE_DEMO) build ai-engine
+
+down: ## Stop the base and GPU stack.
+	$(COMPOSE_GPU) --profile engine down
 
 logs: ## Follow Compose service logs.
 	$(COMPOSE_GPU) logs -f
