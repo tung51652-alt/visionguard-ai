@@ -1,4 +1,5 @@
 """Non-blocking, bounded delivery of typed AI domain events."""
+
 from __future__ import annotations
 
 import logging
@@ -7,7 +8,7 @@ import random
 import threading
 import time
 from abc import ABC, abstractmethod
-from typing import Callable
+from collections.abc import Callable
 
 from visionguard_ai.domain.events import (
     CameraStatusEvent,
@@ -15,8 +16,9 @@ from visionguard_ai.domain.events import (
     SafetyEvent,
     Severity,
 )
+from visionguard_ai.settings import DEFAULT_EVENT_URL
 
-log = logging.getLogger(__name__)
+logger = logging.getLogger(__name__)
 
 
 class DeliveryError(RuntimeError):
@@ -38,7 +40,7 @@ class HttpEventTransport(EventTransport):
 
     def __init__(
         self,
-        event_url: str = "http://localhost:8080/api/v1/internal/events",
+        event_url: str = DEFAULT_EVENT_URL,
         camera_status_url: str | None = None,
         service_token: str | None = None,
         timeout: float = 3.0,
@@ -68,11 +70,7 @@ class HttpEventTransport(EventTransport):
 
     def send(self, event: DomainEvent) -> None:
         session = self._get_session()
-        headers = (
-            {"Authorization": f"Bearer {self.service_token}"}
-            if self.service_token
-            else {}
-        )
+        headers = {"Authorization": f"Bearer {self.service_token}"} if self.service_token else {}
         url = self._url_for(event)
         last_error: Exception | None = None
         for attempt in range(self.retries + 1):
@@ -101,8 +99,9 @@ class HttpEventTransport(EventTransport):
             except Exception as exc:
                 last_error = exc
 
-            log.warning(
-                "Event %s delivery failed on attempt %d/%d: %s",
+            logger.warning(
+                "camera_id=%s Event %s delivery failed on attempt %d/%d: %s",
+                event.camera_id,
                 event.event_id,
                 attempt + 1,
                 self.retries + 1,
@@ -140,9 +139,7 @@ class EventBus:
         self.dropped_count = 0
         self.sent_count = 0
         self.failed_count = 0
-        self._thread = threading.Thread(
-            target=self._drain_loop, daemon=True, name="event-sender"
-        )
+        self._thread = threading.Thread(target=self._drain_loop, daemon=True, name="event-sender")
         self._thread.start()
 
     def publish(self, event: DomainEvent) -> bool:
@@ -158,13 +155,20 @@ class EventBus:
                 dropped = self._buffer.get_nowait()
                 self._buffer.task_done()
                 self.dropped_count += 1
-                log.warning("Dropped older event %s for CRITICAL event", dropped.event_id)
+                logger.warning(
+                    "camera_id=%s Dropped older event %s for CRITICAL event %s",
+                    dropped.camera_id,
+                    dropped.event_id,
+                    event.event_id,
+                )
                 self._buffer.put_nowait(event)
                 return True
             except (queue.Empty, queue.Full):
                 pass
         self.dropped_count += 1
-        log.warning("Event buffer full; dropped event %s", event.event_id)
+        logger.warning(
+            "camera_id=%s Event buffer full. Dropped event %s", event.camera_id, event.event_id
+        )
         return False
 
     def _drain_loop(self) -> None:
@@ -178,7 +182,9 @@ class EventBus:
                 self.sent_count += 1
             except Exception:
                 self.failed_count += 1
-                log.exception("Event transport failed for %s", event.event_id)
+                logger.exception(
+                    "camera_id=%s Event transport failed for %s", event.camera_id, event.event_id
+                )
             finally:
                 self._buffer.task_done()
 

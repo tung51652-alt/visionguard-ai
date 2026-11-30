@@ -1,8 +1,10 @@
 """HTTP client for runtime configuration, telemetry, and preview frames."""
+
 from __future__ import annotations
 
+import logging
 from concurrent.futures import Future, ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import cv2
@@ -12,6 +14,9 @@ if TYPE_CHECKING:
     from visionguard_ai.ingest.camera import CameraConfig
     from visionguard_ai.orchestration.camera_process import DemoOptions
     from visionguard_ai.perception.processor import Layer1MetricsSnapshot
+
+
+logger = logging.getLogger(__name__)
 
 
 class RuntimeConfigClient:
@@ -26,9 +31,7 @@ class RuntimeConfigClient:
         self.headers = {"Authorization": f"Bearer {service_token}"}
         self.session = requests.Session()
         self.frame_session = requests.Session()
-        self.frame_executor = ThreadPoolExecutor(
-            max_workers=1, thread_name_prefix="frame-publish"
-        )
+        self.frame_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="frame-publish")
         self.frame_future: Future | None = None
         self.applied_revision: int | None = None
 
@@ -85,9 +88,7 @@ class RuntimeConfigClient:
             json={
                 "processing_fps": metrics.processing_fps,
                 "latency_ms": metrics.end_to_end_ms,
-                "last_frame_at": datetime.fromtimestamp(
-                    last_frame_at, timezone.utc
-                ).isoformat(),
+                "last_frame_at": datetime.fromtimestamp(last_frame_at, UTC).isoformat(),
             },
             headers=self.headers,
             timeout=timeout,
@@ -154,4 +155,9 @@ def register_runtime_cameras(
                 f"HTTP {response.status_code} {response.text[:500]}"
             )
         action = "created" if response.status_code == 201 else "updated"
-        print(f"[pipeline:{camera.camera_key}] backend camera {action}", flush=True)
+        logger.info(
+            "camera_id=%s camera_key=%s Backend camera %s",
+            camera.camera_id,
+            camera.camera_key,
+            action,
+        )

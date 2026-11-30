@@ -1,4 +1,5 @@
 """Annotate evidence frames and encode browser-compatible H.264 clips."""
+
 from __future__ import annotations
 
 import subprocess
@@ -40,9 +41,7 @@ def encode_fall_clip(
 ) -> None:
     if not samples:
         raise RuntimeError("fall clip has no frames")
-    first = cv2.imdecode(
-        np.frombuffer(samples[0].jpeg, dtype=np.uint8), cv2.IMREAD_COLOR
-    )
+    first = cv2.imdecode(np.frombuffer(samples[0].jpeg, dtype=np.uint8), cv2.IMREAD_COLOR)
     if first is None:
         raise RuntimeError("could not decode first fall evidence frame")
     height, width = first.shape[:2]
@@ -93,9 +92,7 @@ def encode_fall_clip(
     )
     try:
         for sample in samples:
-            frame = cv2.imdecode(
-                np.frombuffer(sample.jpeg, dtype=np.uint8), cv2.IMREAD_COLOR
-            )
+            frame = cv2.imdecode(np.frombuffer(sample.jpeg, dtype=np.uint8), cv2.IMREAD_COLOR)
             if frame is None:
                 raise RuntimeError("could not decode fall evidence frame")
             if frame.shape[1] != width or frame.shape[0] != height:

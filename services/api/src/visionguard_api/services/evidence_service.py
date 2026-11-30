@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -56,8 +56,8 @@ class EvidenceService:
     def _object_key(violation: Violation, kind: str, content_type: str) -> str:
         timestamp = violation.detected_time
         if timestamp.tzinfo is None:
-            timestamp = timestamp.replace(tzinfo=timezone.utc)
-        timestamp = timestamp.astimezone(timezone.utc)
+            timestamp = timestamp.replace(tzinfo=UTC)
+        timestamp = timestamp.astimezone(UTC)
         extension = _CONTENT_EXTENSIONS[content_type]
         return (
             f"evidence/camera-{violation.camera_id}/"
@@ -74,7 +74,7 @@ class EvidenceService:
             raise HTTPException(status_code=409, detail="Evidence is already uploaded")
 
         outputs: list[EvidenceUploadOut] = []
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         for spec in request.objects:
             evidence = existing_by_kind.get(spec.kind)
             object_key = self._object_key(violation, spec.kind, spec.content_type)
@@ -90,18 +90,14 @@ class EvidenceService:
             elif evidence.content_type != spec.content_type:
                 raise HTTPException(status_code=409, detail="Evidence content type changed")
 
-            upload_lease = storage_service.create_upload_lease(
-                object_key, spec.content_type
-            )
+            upload_lease = storage_service.create_upload_lease(object_key, spec.content_type)
             evidence.object_key = object_key
             evidence.status = "PROCESSING"
             evidence.size_bytes = spec.size_bytes
             evidence.etag = None
             evidence.failure_reason = None
             evidence.uploaded_at = None
-            evidence.upload_expires_at = now + timedelta(
-                seconds=upload_lease.expires_in_seconds
-            )
+            evidence.upload_expires_at = now + timedelta(seconds=upload_lease.expires_in_seconds)
             outputs.append(
                 EvidenceUploadOut(
                     evidence_id=evidence.id,
@@ -134,15 +130,13 @@ class EvidenceService:
                 evidence.object_key, item.size_bytes, evidence.content_type
             )
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         for item in request.objects:
             evidence = evidence_by_id[item.evidence_id]
             metadata = verified[evidence.id]
             evidence.status = "READY"
             evidence.size_bytes = item.size_bytes
-            evidence.etag = metadata.get("etag") or (
-                item.etag.strip('"') if item.etag else None
-            )
+            evidence.etag = metadata.get("etag") or (item.etag.strip('"') if item.etag else None)
             evidence.failure_reason = None
             evidence.uploaded_at = now
             if evidence.kind == "IMAGE":

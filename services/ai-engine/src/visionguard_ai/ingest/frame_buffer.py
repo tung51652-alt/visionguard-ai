@@ -5,7 +5,6 @@ from __future__ import annotations
 import threading
 import time
 from dataclasses import dataclass
-from typing import Optional
 
 from visionguard_ai.domain.events import CapturedFrame
 
@@ -28,7 +27,7 @@ class LatestFrameBuffer:
 
     def __init__(self) -> None:
         self._condition = threading.Condition()
-        self._latest: Optional[CapturedFrame] = None
+        self._latest: CapturedFrame | None = None
         self._closed = False
         self._accepted = 0
         self._overwritten = 0
@@ -44,7 +43,7 @@ class LatestFrameBuffer:
             self._accepted += 1
             self._condition.notify()
 
-    def take_latest(self, timeout: Optional[float] = None) -> Optional[CapturedFrame]:
+    def take_latest(self, timeout: float | None = None) -> CapturedFrame | None:
         """Return the newest available frame, or None on timeout/closed buffer."""
         with self._condition:
             if timeout is None:

@@ -1,4 +1,5 @@
 """Tests for the stable Layer 2 -> backend event contract."""
+
 from dataclasses import FrozenInstanceError
 
 from visionguard_ai.domain.events import (
@@ -7,8 +8,8 @@ from visionguard_ai.domain.events import (
     EvidenceStatus,
     FallDetectedEvent,
     FallSuspectedEvent,
-    PPEViolationEvent,
     PpeViolationCode,
+    PPEViolationEvent,
     RestrictedZoneEvent,
 )
 
@@ -34,9 +35,7 @@ def test_ppe_payload_has_only_common_fields_and_codes():
 
 
 def test_fall_payload_contains_confidence_only_as_specific_data():
-    event = FallDetectedEvent(
-        camera_id=2, track_id="cam2-9", detected_at=NOW, confidence=0.828
-    )
+    event = FallDetectedEvent(camera_id=2, track_id="cam2-9", detected_at=NOW, confidence=0.828)
     payload = event.to_backend_payload()
     assert payload["violation_type"] == "FALL_DETECTED"
     assert payload["severity_level"] == "CRITICAL"
@@ -46,9 +45,7 @@ def test_fall_payload_contains_confidence_only_as_specific_data():
 
 
 def test_fall_suspected_contract_is_kept():
-    event = FallSuspectedEvent(
-        camera_id=2, track_id="cam2-9", detected_at=NOW, confidence=0.41
-    )
+    event = FallSuspectedEvent(camera_id=2, track_id="cam2-9", detected_at=NOW, confidence=0.41)
     assert event.to_backend_payload()["violation_type"] == "FALL_SUSPECTED"
 
 
@@ -72,18 +69,14 @@ def test_camera_status_is_not_a_safety_violation():
 
 
 def test_events_are_immutable_and_validate_confidence():
-    event = FallDetectedEvent(
-        camera_id=1, track_id="cam1-1", detected_at=NOW, confidence=0.5
-    )
+    event = FallDetectedEvent(camera_id=1, track_id="cam1-1", detected_at=NOW, confidence=0.5)
     try:
         event.confidence = 0.7
         raise AssertionError("event mutation should fail")
     except FrozenInstanceError:
         pass
     try:
-        FallDetectedEvent(
-            camera_id=1, track_id="cam1-1", detected_at=NOW, confidence=1.1
-        )
+        FallDetectedEvent(camera_id=1, track_id="cam1-1", detected_at=NOW, confidence=1.1)
         raise AssertionError("invalid confidence should fail")
     except ValueError:
         pass

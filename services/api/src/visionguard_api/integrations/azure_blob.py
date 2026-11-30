@@ -1,8 +1,10 @@
 """Azure Blob Storage adapter used by the backend signer and verifier."""
+
 from __future__ import annotations
 
+import contextlib
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
 
@@ -55,10 +57,8 @@ class AzureBlobStorage:
         )
         self.container_client = self.client.get_container_client(container)
         if create_container:
-            try:
+            with contextlib.suppress(ResourceExistsError):
                 self.container_client.create_container()
-            except ResourceExistsError:
-                pass
 
     def _blob_url(self, key: str) -> str:
         if self.public_blob_endpoint:
@@ -68,12 +68,10 @@ class AzureBlobStorage:
             )
         return self.container_client.get_blob_client(key).url
 
-    def create_upload_lease(
-        self, key: str, content_type: str, expires_seconds: int
-    ) -> UploadLease:
+    def create_upload_lease(self, key: str, content_type: str, expires_seconds: int) -> UploadLease:
         from azure.storage.blob import BlobSasPermissions, generate_blob_sas
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         token = generate_blob_sas(
             account_name=self.account_name,
             container_name=self.container,
@@ -96,7 +94,7 @@ class AzureBlobStorage:
     def create_download_url(self, key: str, expires_seconds: int) -> str:
         from azure.storage.blob import BlobSasPermissions, generate_blob_sas
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         token = generate_blob_sas(
             account_name=self.account_name,
             container_name=self.container,
@@ -120,7 +118,5 @@ class AzureBlobStorage:
         """Delete an evidence blob; missing objects are already cleaned up."""
         from azure.core.exceptions import ResourceNotFoundError
 
-        try:
+        with contextlib.suppress(ResourceNotFoundError):
             self.container_client.delete_blob(key, delete_snapshots="include")
-        except ResourceNotFoundError:
-            pass

@@ -1,23 +1,22 @@
-from typing import List
-from fastapi import APIRouter, Depends, status, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
-from visionguard_api.core.deps import get_db, get_current_user
+from visionguard_api.core.deps import get_current_user, get_db
 from visionguard_api.models.user import User
+from visionguard_api.realtime.frame_store import latest_frames
 from visionguard_api.schemas.camera import (
     CameraCreate,
     CameraModelUpdate,
-    CameraUpdate,
     CameraOut,
     CameraTelemetryOut,
+    CameraUpdate,
 )
 from visionguard_api.services.camera_service import camera_service
-from visionguard_api.realtime.frame_store import latest_frames
 
 router = APIRouter()
 
 
-@router.get("", response_model=List[CameraOut])
+@router.get("", response_model=list[CameraOut])
 def list_cameras(
     db: Session = Depends(get_db),
     _current_user: User = Depends(get_current_user),
@@ -30,7 +29,7 @@ def list_cameras(
 def create_camera(
     camera_in: CameraCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
     """Thêm camera / luồng video mới vào hệ thống."""
     return camera_service.create_camera(db, camera_in)
@@ -55,7 +54,7 @@ def update_camera(
     camera_id: int,
     camera_in: CameraUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
     """Cập nhật thông tin camera."""
     return camera_service.update_camera(db, camera_id, camera_in)
@@ -106,9 +105,7 @@ def get_latest_camera_frame(
 
 @router.delete("/{camera_id}", status_code=status.HTTP_200_OK)
 def delete_camera(
-    camera_id: int,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    camera_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
     """Xóa camera khỏi hệ thống (soft delete)."""
     camera_service.delete_camera(db, camera_id)

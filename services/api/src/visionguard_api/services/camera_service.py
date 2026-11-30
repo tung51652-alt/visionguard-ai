@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException, status
 from sqlalchemy import text
@@ -39,11 +39,7 @@ class CameraService:
 
     @staticmethod
     def get_camera_by_id(db: Session, camera_id: int) -> Camera | None:
-        return (
-            db.query(Camera)
-            .filter(Camera.id == camera_id, Camera.deleted_at.is_(None))
-            .first()
-        )
+        return db.query(Camera).filter(Camera.id == camera_id, Camera.deleted_at.is_(None)).first()
 
     @staticmethod
     def create_camera(db: Session, camera_in: CameraCreate) -> Camera:
@@ -68,9 +64,7 @@ class CameraService:
     ) -> tuple[Camera, bool]:
         """Idempotently register a camera for machine-to-machine ingestion."""
         camera = db.query(Camera).filter(Camera.id == camera_id).first()
-        key_owner = (
-            db.query(Camera).filter(Camera.camera_key == registration.camera_key).first()
-        )
+        key_owner = db.query(Camera).filter(Camera.camera_key == registration.camera_key).first()
         if key_owner is not None and key_owner.id != camera_id:
             raise HTTPException(status_code=409, detail="camera_key belongs to another camera")
 
@@ -112,8 +106,7 @@ class CameraService:
             raise HTTPException(status_code=404, detail="Camera not found")
         changes = camera_in.model_dump(exclude_unset=True)
         config_changed = any(
-            field_name in CameraService.CONFIG_FIELDS
-            and getattr(camera, field_name) != value
+            field_name in CameraService.CONFIG_FIELDS and getattr(camera, field_name) != value
             for field_name, value in changes.items()
         )
         for field_name, value in changes.items():
@@ -133,7 +126,7 @@ class CameraService:
         camera = CameraService.get_camera_by_id(db, camera_id)
         if camera is None:
             raise HTTPException(status_code=404, detail="Camera not found")
-        camera.deleted_at = datetime.now(timezone.utc)
+        camera.deleted_at = datetime.now(UTC)
         camera.status = "DELETED"
         camera.config_status = "OFFLINE"
         db.commit()
@@ -160,8 +153,7 @@ class CameraService:
             fall_enabled=camera.fall_enabled,
             ppe_enabled=camera.ppe_enabled,
             zones=[
-                RuntimeZone(id=zone.id, name=zone.name, polygon=zone.polygon_json)
-                for zone in zones
+                RuntimeZone(id=zone.id, name=zone.name, polygon=zone.polygon_json) for zone in zones
             ],
         )
 
@@ -183,7 +175,7 @@ class CameraService:
         camera.applied_ppe_enabled = ack.ppe_enabled
         camera.config_status = ack.status
         camera.config_error = ack.error
-        camera.config_applied_at = datetime.now(timezone.utc)
+        camera.config_applied_at = datetime.now(UTC)
         camera.last_seen_at = camera.config_applied_at
         camera.status = "ONLINE"
         db.commit()
@@ -197,7 +189,7 @@ class CameraService:
         camera = CameraService.get_camera_by_id(db, camera_id)
         if camera is None:
             raise HTTPException(status_code=404, detail="Camera not found")
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         camera.processing_fps = telemetry.processing_fps
         camera.latency_ms = telemetry.latency_ms
         camera.last_frame_at = telemetry.last_frame_at

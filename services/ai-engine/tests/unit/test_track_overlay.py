@@ -1,12 +1,11 @@
 """State-machine tests for compact asynchronous track overlays."""
 
-
+from visionguard_ai.analytics.runtime import LocalTrackUpdate
 from visionguard_ai.domain.events import (
     FallDetectedEvent,
     FallSuspectedEvent,
     RestrictedZoneEvent,
 )
-from visionguard_ai.analytics.runtime import LocalTrackUpdate
 from visionguard_ai.visualization.overlay import OverlayStateStore
 
 
@@ -25,9 +24,7 @@ def fall_event(track_id="cam1-7", detected_at=1.0, confidence=0.828):
 
 def test_ppe_state_stays_until_a_clean_result():
     store = OverlayStateStore()
-    store.apply_update(
-        update("ppe", no_helmet=1, no_glasses=0, no_gloves=0, no_vest=1)
-    )
+    store.apply_update(update("ppe", no_helmet=1, no_glasses=0, no_gloves=0, no_vest=1))
     state = store.snapshot()["cam1-7"]
     assert state.ppe_violations == ("NO HELMET", "NO VEST")
     assert state.severity == "DANGER"
@@ -50,9 +47,7 @@ def test_ppe_state_stays_until_a_clean_result():
 def test_fall_is_latched_until_explicit_clear():
     store = OverlayStateStore()
     store.apply_event(fall_event())
-    store.apply_update(
-        update("fall", captured_at=2.0, probability=0.01, detected=False)
-    )
+    store.apply_update(update("fall", captured_at=2.0, probability=0.01, detected=False))
     state = store.snapshot()["cam1-7"]
     assert state.fall_detected is True
     assert state.severity == "CRITICAL"
@@ -64,9 +59,7 @@ def test_fall_is_latched_until_explicit_clear():
 def test_zone_event_uses_zone_id():
     store = OverlayStateStore()
     store.apply_event(
-        RestrictedZoneEvent(
-            camera_id=1, track_id="cam1-7", detected_at=1.0, zone_id=42
-        )
+        RestrictedZoneEvent(camera_id=1, track_id="cam1-7", detected_at=1.0, zone_id=42)
     )
     assert store.snapshot()["cam1-7"].zones == ("42",)
 
@@ -86,13 +79,9 @@ def test_disabling_each_branch_clears_only_its_overlay_state():
     store = OverlayStateStore()
     store.apply_event(fall_event())
     store.apply_event(
-        RestrictedZoneEvent(
-            camera_id=1, track_id="cam1-7", detected_at=1.0, zone_id=42
-        )
+        RestrictedZoneEvent(camera_id=1, track_id="cam1-7", detected_at=1.0, zone_id=42)
     )
-    store.apply_update(
-        update("ppe", no_helmet=1, no_glasses=0, no_gloves=0, no_vest=1)
-    )
+    store.apply_update(update("ppe", no_helmet=1, no_glasses=0, no_gloves=0, no_vest=1))
 
     store.clear_branch("fall")
     state = store.snapshot()["cam1-7"]
@@ -121,9 +110,7 @@ def test_missing_track_prunes_latched_state():
 def test_fall_overlay_transitions_warning_critical_normal():
     store = OverlayStateStore()
     store.apply_event(
-        FallSuspectedEvent(
-            camera_id=1, track_id="cam1-7", detected_at=1.0, confidence=0.8
-        )
+        FallSuspectedEvent(camera_id=1, track_id="cam1-7", detected_at=1.0, confidence=0.8)
     )
     state = store.snapshot()["cam1-7"]
     assert state.fall_warning is True

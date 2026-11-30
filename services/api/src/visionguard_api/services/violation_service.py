@@ -1,4 +1,4 @@
-from datetime import timezone
+from datetime import UTC
 
 from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
@@ -35,12 +35,7 @@ class ViolationService:
             query = query.filter(Violation.violation_type == violation_type)
         if severity_level is not None:
             query = query.filter(Violation.severity_level == severity_level)
-        return (
-            query.order_by(Violation.detected_time.desc())
-            .offset(skip)
-            .limit(limit)
-            .all()
-        )
+        return query.order_by(Violation.detected_time.desc()).offset(skip).limit(limit).all()
 
     @staticmethod
     def get_violation_by_id(db: Session, violation_id: int) -> Violation | None:
@@ -51,12 +46,8 @@ class ViolationService:
         )
 
     @staticmethod
-    def ingest_event(
-        db: Session, event: SafetyEventRequest
-    ) -> tuple[Violation, bool]:
-        existing = (
-            db.query(Violation).filter(Violation.event_id == event.event_id).first()
-        )
+    def ingest_event(db: Session, event: SafetyEventRequest) -> tuple[Violation, bool]:
+        existing = db.query(Violation).filter(Violation.event_id == event.event_id).first()
         if existing is not None:
             return existing, False
 
@@ -87,7 +78,7 @@ class ViolationService:
 
         detected_time = event.detected_time
         if detected_time.tzinfo is None:
-            detected_time = detected_time.replace(tzinfo=timezone.utc)
+            detected_time = detected_time.replace(tzinfo=UTC)
 
         violation = Violation(
             event_id=event.event_id,
@@ -111,11 +102,7 @@ class ViolationService:
             return violation, True
         except IntegrityError:
             db.rollback()
-            duplicate = (
-                db.query(Violation)
-                .filter(Violation.event_id == event.event_id)
-                .first()
-            )
+            duplicate = db.query(Violation).filter(Violation.event_id == event.event_id).first()
             if duplicate is None:
                 raise
             return duplicate, False

@@ -4,13 +4,21 @@ import math
 
 import numpy as np
 
+from visionguard_ai.settings import DEFAULT_TRITON_URL
+
 
 class TritonFallDetector:
     """[3] gRPC call to fall_model on Triton (Keras model converted to ONNX)."""
 
-    def __init__(self, url='localhost:8001', model_name='fall_model',
-                 input_name='pose_sequence', output_name='fall_probability'):
+    def __init__(
+        self,
+        url=DEFAULT_TRITON_URL,
+        model_name="fall_model",
+        input_name="pose_sequence",
+        output_name="fall_probability",
+    ):
         import tritonclient.grpc as grpcclient
+
         self._grpcclient = grpcclient
         self.client = grpcclient.InferenceServerClient(url=url)
         self.model_name = model_name
@@ -19,20 +27,18 @@ class TritonFallDetector:
 
     def predict(self, features_60x85):
         batch = np.expand_dims(features_60x85.astype(np.float32), axis=0)
-        inputs = [self._grpcclient.InferInput(self.input_name, batch.shape, 'FP32')]
+        inputs = [self._grpcclient.InferInput(self.input_name, batch.shape, "FP32")]
         inputs[0].set_data_from_numpy(batch)
         outputs = [self._grpcclient.InferRequestedOutput(self.output_name)]
-        response = self.client.infer(
-            model_name=self.model_name, inputs=inputs, outputs=outputs
-        )
+        response = self.client.infer(model_name=self.model_name, inputs=inputs, outputs=outputs)
         return float(response.as_numpy(self.output_name).ravel()[0])
 
 
 class HeuristicFallDetector:
     """
-    Model-free safety net (WARNING severity), independent failure modes from
-    the transformer: flags when the torso tilts far from vertical over the
-    recent frames. Operates on RAW keypoints, not the normalized tensor.
+    Classify whether a track appears down or upright using recent pose keypoints.
+
+    The posture vote uses the torso angle in the original frame coordinates.
     """
 
     L_SHOULDER, R_SHOULDER, L_HIP, R_HIP = 5, 6, 11, 12
@@ -52,14 +58,11 @@ class HeuristicFallDetector:
         norm = np.linalg.norm(spine)
         if norm == 0:
             return None
-        cos_angle = np.clip(
-            np.dot(spine / norm, np.array([0.0, -1.0])), -1.0, 1.0
-        )
+        cos_angle = np.clip(np.dot(spine / norm, np.array([0.0, -1.0])), -1.0, 1.0)
         return math.degrees(math.acos(cos_angle)) > self.angle_threshold_deg
 
     def _votes(self, frames):
-        return [vote for vote in (self._frame_vote(kps) for kps in frames[-5:])
-                if vote is not None]
+        return [vote for vote in (self._frame_vote(kps) for kps in frames[-5:]) if vote is not None]
 
     def predict(self, frames):
         """Return the horizontal-torso vote ratio in [0, 1]."""

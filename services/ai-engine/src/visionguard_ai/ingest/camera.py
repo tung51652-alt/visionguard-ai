@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Callable, Optional
 
 import cv2
 
@@ -29,7 +29,9 @@ class CameraConfig:
 
     @property
     def is_usb_source(self) -> bool:
-        return isinstance(self.source, int) or str(self.source).startswith(("/dev/video", "/dev/v4l/by-id/"))
+        return isinstance(self.source, int) or str(self.source).startswith(
+            ("/dev/video", "/dev/v4l/by-id/")
+        )
 
     @property
     def is_live_source(self) -> bool:
@@ -90,15 +92,15 @@ class CameraIngest:
     def __init__(
         self,
         config: CameraConfig,
-        buffer: Optional[LatestFrameBuffer] = None,
-        status_callback: Optional[StatusCallback] = None,
+        buffer: LatestFrameBuffer | None = None,
+        status_callback: StatusCallback | None = None,
     ) -> None:
         self.config = config
         self.buffer = buffer or LatestFrameBuffer()
         self._status_callback = status_callback
         self._stream = CameraStream(config)
         self._stop = threading.Event()
-        self._thread: Optional[threading.Thread] = None
+        self._thread: threading.Thread | None = None
         self.reconnect_count = 0
         self._loop_lock = threading.Lock()
         self._loop_count = 0
@@ -183,9 +185,10 @@ class CameraIngest:
                 frame_height=height,
             )
             self.buffer.publish(captured)
-            if not self.config.is_live_source:
-                # File input has no hardware clock; preserve its native pace so
-                # visual demos and temporal fall windows use real elapsed time.
-                if self._stop.wait(self._stream.frame_interval_seconds()):
-                    return True
+            # File input has no hardware clock. Preserve its native pace so
+            # visual demos and temporal fall windows use real elapsed time.
+            if not self.config.is_live_source and self._stop.wait(
+                self._stream.frame_interval_seconds()
+            ):
+                return True
         return True

@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Literal, Union
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -20,9 +20,9 @@ class SafetyEventBase(BaseModel):
 class PPEViolationRequest(SafetyEventBase):
     violation_type: Literal["PPE_VIOLATION"]
     severity_level: Literal["DANGER"]
-    violation_codes: list[
-        Literal["NO_HELMET", "NO_GLASSES", "NO_GLOVES", "NO_VEST"]
-    ] = Field(min_length=1)
+    violation_codes: list[Literal["NO_HELMET", "NO_GLASSES", "NO_GLOVES", "NO_VEST"]] = Field(
+        min_length=1
+    )
 
     @field_validator("violation_codes")
     @classmethod
@@ -51,12 +51,7 @@ class RestrictedZoneRequest(SafetyEventBase):
 
 
 SafetyEventRequest = Annotated[
-    Union[
-        PPEViolationRequest,
-        FallDetectedRequest,
-        FallSuspectedRequest,
-        RestrictedZoneRequest,
-    ],
+    PPEViolationRequest | FallDetectedRequest | FallSuspectedRequest | RestrictedZoneRequest,
     Field(discriminator="violation_type"),
 ]
 

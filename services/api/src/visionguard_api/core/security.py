@@ -1,17 +1,18 @@
-import hmac
-import json
 import base64
 import hashlib
-from datetime import datetime, timedelta, timezone
-from typing import Optional, Union, Any
-
-from visionguard_api.core.config import settings
+import hmac
+import json
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import bcrypt
+
+from visionguard_api.core.config import settings
 
 # Try PyJWT first, fallback to native hmac-sha256 token if PyJWT is not installed
 try:
     import jwt
+
     HAS_PYJWT = True
 except ImportError:
     HAS_PYJWT = False
@@ -29,7 +30,9 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
             return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
         except ValueError:
             return False
-    legacy = hashlib.sha256(("industrial_safety_salt_" + plain_password).encode("utf-8")).hexdigest()
+    legacy = hashlib.sha256(
+        ("industrial_safety_salt_" + plain_password).encode("utf-8")
+    ).hexdigest()
     return hmac.compare_digest(legacy, hashed_password)
 
 
@@ -38,21 +41,21 @@ def password_hash_needs_upgrade(hashed_password: str) -> bool:
 
 
 def _b64_encode(data: bytes) -> str:
-    return base64.urlsafe_b64encode(data).rstrip(b'=').decode('utf-8')
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("utf-8")
 
 
 def _b64_decode(data_str: str) -> bytes:
-    padding = '=' * (4 - (len(data_str) % 4))
+    padding = "=" * (4 - (len(data_str) % 4))
     return base64.urlsafe_b64decode(data_str + padding)
 
 
-def create_access_token(subject: Union[str, Any], expires_delta: Optional[timedelta] = None) -> str:
+def create_access_token(subject: str | Any, expires_delta: timedelta | None = None) -> str:
     """Generate Access Token (PyJWT or fallback HMAC-SHA256)."""
     if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
+        expire = datetime.now(UTC) + expires_delta
     else:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    
+        expire = datetime.now(UTC) + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+
     exp_ts = int(expire.timestamp())
     payload = {"exp": exp_ts, "sub": str(subject)}
 
@@ -63,12 +66,14 @@ def create_access_token(subject: Union[str, Any], expires_delta: Optional[timede
         header_b64 = _b64_encode(json.dumps(header).encode("utf-8"))
         payload_b64 = _b64_encode(json.dumps(payload).encode("utf-8"))
         msg = f"{header_b64}.{payload_b64}"
-        sig = hmac.new(settings.JWT_SECRET.encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).digest()
+        sig = hmac.new(
+            settings.JWT_SECRET.encode("utf-8"), msg.encode("utf-8"), hashlib.sha256
+        ).digest()
         sig_b64 = _b64_encode(sig)
         return f"{msg}.{sig_b64}"
 
 
-def decode_token(token: str) -> Optional[dict]:
+def decode_token(token: str) -> dict | None:
     """Decode and validate Access Token."""
     if HAS_PYJWT:
         try:
@@ -82,11 +87,15 @@ def decode_token(token: str) -> Optional[dict]:
                 return None
             header_b64, payload_b64, sig_b64 = parts
             msg = f"{header_b64}.{payload_b64}"
-            expected_sig = _b64_encode(hmac.new(settings.JWT_SECRET.encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).digest())
+            expected_sig = _b64_encode(
+                hmac.new(
+                    settings.JWT_SECRET.encode("utf-8"), msg.encode("utf-8"), hashlib.sha256
+                ).digest()
+            )
             if not hmac.compare_digest(sig_b64, expected_sig):
                 return None
             payload = json.loads(_b64_decode(payload_b64).decode("utf-8"))
-            if "exp" in payload and payload["exp"] < int(datetime.now(timezone.utc).timestamp()):
+            if "exp" in payload and payload["exp"] < int(datetime.now(UTC).timestamp()):
                 return None
             return payload
         except Exception:

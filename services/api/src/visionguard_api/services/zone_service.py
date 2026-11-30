@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
@@ -18,11 +18,7 @@ class ZoneService:
 
     @staticmethod
     def get_zone_by_id(db: Session, zone_id: int) -> Zone | None:
-        return (
-            db.query(Zone)
-            .filter(Zone.id == zone_id, Zone.deleted_at.is_(None))
-            .first()
-        )
+        return db.query(Zone).filter(Zone.id == zone_id, Zone.deleted_at.is_(None)).first()
 
     @staticmethod
     def _mark_camera_config_pending(camera: Camera) -> None:
@@ -63,7 +59,7 @@ class ZoneService:
         zone = ZoneService.get_zone_by_id(db, zone_id)
         if zone is None:
             raise HTTPException(status_code=404, detail="Zone not found")
-        zone.deleted_at = datetime.now(timezone.utc)
+        zone.deleted_at = datetime.now(UTC)
         zone.is_active = False
         ZoneService._mark_camera_config_pending(zone.camera)
         db.commit()

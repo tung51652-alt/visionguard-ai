@@ -1,4 +1,4 @@
-"""Thread-safe latest-frame cache for the single-process MVP the API."""
+"""Thread-safe latest-frame cache for the single-process API."""
 
 from threading import Lock
 

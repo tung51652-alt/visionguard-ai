@@ -12,24 +12,17 @@ class StorageService:
 
     @staticmethod
     def is_configured() -> bool:
-        return bool(
-            settings.AZURE_STORAGE_CONNECTION_STRING
-            and settings.AZURE_STORAGE_CONTAINER
-        )
+        return bool(settings.AZURE_STORAGE_CONNECTION_STRING and settings.AZURE_STORAGE_CONTAINER)
 
     def _get_client(self) -> AzureBlobStorage:
         if not self.is_configured():
-            raise HTTPException(
-                status_code=503, detail="Azure Blob Storage is not configured"
-            )
+            raise HTTPException(status_code=503, detail="Azure Blob Storage is not configured")
         if self._client is None:
             try:
                 self._client = AzureBlobStorage(
                     connection_string=settings.AZURE_STORAGE_CONNECTION_STRING,
                     container=settings.AZURE_STORAGE_CONTAINER,
-                    public_blob_endpoint=(
-                        settings.AZURE_STORAGE_PUBLIC_BLOB_ENDPOINT or None
-                    ),
+                    public_blob_endpoint=(settings.AZURE_STORAGE_PUBLIC_BLOB_ENDPOINT or None),
                     create_container=settings.AZURE_STORAGE_CREATE_CONTAINER,
                 )
             except Exception as exc:
@@ -44,9 +37,7 @@ class StorageService:
         expires = expires_seconds or settings.AZURE_STORAGE_SAS_EXPIRES_SECONDS
         return self._get_client().create_upload_lease(key, content_type, expires)
 
-    def generate_signed_download(
-        self, key: str | None, expires_seconds: int = 3600
-    ) -> str | None:
+    def generate_signed_download(self, key: str | None, expires_seconds: int = 3600) -> str | None:
         if not key:
             return None
         return self._get_client().create_download_url(key, expires_seconds)
@@ -66,9 +57,7 @@ class StorageService:
             raise HTTPException(status_code=409, detail="Blob object size does not match")
         content_type = metadata.get("content_type")
         if content_type and content_type != expected_content_type:
-            raise HTTPException(
-                status_code=409, detail="Blob object content type does not match"
-            )
+            raise HTTPException(status_code=409, detail="Blob object content type does not match")
         return metadata
 
     def delete_object(self, key: str) -> None:

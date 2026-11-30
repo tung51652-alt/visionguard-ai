@@ -18,9 +18,7 @@ def test_azure_storage_creates_scoped_sas_urls_and_required_put_headers():
         public_blob_endpoint="http://127.0.0.1:10000/industrialsafety",
     )
 
-    upload = storage.create_upload_lease(
-        "evidence/camera-1/image.jpg", "image/jpeg", 300
-    )
+    upload = storage.create_upload_lease("evidence/camera-1/image.jpg", "image/jpeg", 300)
     upload_query = parse_qs(urlsplit(upload.url).query)
 
     assert storage.client.api_version == "2025-11-05"
@@ -37,8 +35,6 @@ def test_azure_storage_creates_scoped_sas_urls_and_required_put_headers():
     assert upload.expires_in_seconds == 300
 
     download_query = parse_qs(
-        urlsplit(
-            storage.create_download_url("evidence/camera-1/image.jpg", 300)
-        ).query
+        urlsplit(storage.create_download_url("evidence/camera-1/image.jpg", 300)).query
     )
     assert download_query["sp"] == ["r"]

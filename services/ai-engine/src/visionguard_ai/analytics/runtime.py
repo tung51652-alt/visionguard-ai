@@ -1,18 +1,20 @@
 """Layer 2 runtime: independent bounded analysis branches per camera process."""
+
 from __future__ import annotations
 
+import logging
 import queue
 import threading
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
 
 import numpy as np
 
-from visionguard_ai.analytics.ppe.body_crop import get_crop
 from visionguard_ai.analytics.fall.classifier import TritonFallDetector
 from visionguard_ai.analytics.fall.preprocessing import FallConfig
 from visionguard_ai.analytics.fall.state_machine import FallProcessor
+from visionguard_ai.analytics.ppe.body_crop import get_crop
 from visionguard_ai.analytics.ppe.classifier import PPEDetector
 from visionguard_ai.analytics.ppe.stabilizer import PPEStateStabilizer
 from visionguard_ai.analytics.zone import ZoneChecker
@@ -20,14 +22,17 @@ from visionguard_ai.domain.events import (
     FallDetectedEvent,
     FallSuspectedEvent,
     FallTask,
-    PPEViolationEvent,
     PpeTask,
     PpeViolationCode,
+    PPEViolationEvent,
     RestrictedZoneEvent,
     SafetyEvent,
     TrackedFrame,
     ZoneTask,
 )
+from visionguard_ai.settings import DEFAULT_TRITON_URL
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -45,7 +50,8 @@ class CameraLayer2Config:
     zones: tuple[dict, ...] = ()
     queue_size: int = 32
     ppe_interval_s: float = 2.0
-    triton_url: str = "localhost:8001"
+    triton_url: str = DEFAULT_TRITON_URL
+    fall_threshold: float | None = None
 
 
 @dataclass(frozen=True)
@@ -257,9 +263,7 @@ class Layer2Runtime:
             crop, relative = self._person_crop(
                 tracked.frame_bgr, person.bbox_xyxy, person.keypoints
             )
-            if crop is not None and self._should_run_ppe(
-                person.track_id, tracked.captured_at
-            ):
+            if crop is not None and self._should_run_ppe(person.track_id, tracked.captured_at):
                 self._put(
                     "ppe",
                     PpeTask(
@@ -308,7 +312,9 @@ class Layer2Runtime:
         try:
             self.on_event(event)
         except Exception as exc:
-            print(f"[layer2:{self.config.camera_key}] event callback error: {exc}", flush=True)
+            logger.warning(
+                "camera_id=%s Safety event callback failed: %s", self.config.camera_id, exc
+            )
 
     def _update(self, branch: str, track_id: str, captured_at: float, **details: object) -> None:
         try:
@@ -323,7 +329,9 @@ class Layer2Runtime:
                 )
             )
         except Exception as exc:
-            print(f"[layer2:{self.config.camera_key}] track update callback error: {exc}", flush=True)
+            logger.warning(
+                "camera_id=%s Track update callback failed: %s", self.config.camera_id, exc
+            )
 
     def _run_zone(self) -> None:
         checker = ZoneChecker()
@@ -354,10 +362,7 @@ class Layer2Runtime:
                 )
                 loaded_revision = revision
             for zone in checker.check(task.track_id, task.bbox_xyxy):
-                if (
-                    not self.control.models().zone
-                    or self._branch_epoch("zone") != epoch
-                ):
+                if not self.control.models().zone or self._branch_epoch("zone") != epoch:
                     break
                 self._emit(
                     RestrictedZoneEvent(
@@ -394,7 +399,7 @@ class Layer2Runtime:
                 continue
             if processor is None or processor_epoch != epoch:
                 processor = FallProcessor(
-                    FallConfig.from_json(config_path),
+                    FallConfig.from_json(config_path, threshold=self.config.fall_threshold),
                     TritonFallDetector(url=self.config.triton_url),
                 )
                 processor_epoch = epoch
@@ -453,7 +458,9 @@ class Layer2Runtime:
                 self._last_ppe_state.clear()
                 processor_epoch = epoch
             try:
-                detector = detector or PPEDetector(triton_url=self.config.triton_url)
+                detector = detector or PPEDetector(
+                    triton_url=self.config.triton_url, camera_id=self.config.camera_id
+                )
                 flags = detector.detect_violations(
                     get_crop(task.person_crop_bgr, task.relative_keypoints)
                 )
@@ -466,7 +473,7 @@ class Layer2Runtime:
                     continue
                 stable_flags = {
                     name: bool(value)
-                    for (name, _), value in zip(flag_to_code, stable_state)
+                    for (name, _), value in zip(flag_to_code, stable_state, strict=False)
                 }
                 self._update("ppe", task.track_id, task.captured_at, **stable_flags)
                 previous = self._last_ppe_state.get(task.track_id)
@@ -474,7 +481,7 @@ class Layer2Runtime:
                     if previous != stable_state:
                         codes = tuple(
                             code
-                            for (_, code), enabled in zip(flag_to_code, stable_state)
+                            for (_, code), enabled in zip(flag_to_code, stable_state, strict=False)
                             if enabled
                         )
                         self._emit(
@@ -489,5 +496,5 @@ class Layer2Runtime:
                 else:
                     self._last_ppe_state.pop(task.track_id, None)
             except Exception as exc:
-                print(f"[layer2:{self.config.camera_key}] ppe error: {exc}", flush=True)
+                logger.warning("camera_id=%s PPE processing failed: %s", self.config.camera_id, exc)
             self._processed["ppe"] += 1

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Uuid
 from sqlalchemy.orm import relationship
@@ -16,8 +16,6 @@ class SystemEvent(Base):
     observed_at = Column(DateTime(timezone=True), nullable=False, index=True)
     reason = Column(String(500), nullable=True)
     source = Column(String(100), nullable=False, default="SUPERVISOR")
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
 
     camera = relationship("Camera", back_populates="system_events")

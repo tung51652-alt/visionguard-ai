@@ -10,8 +10,11 @@ The uint8 input matches the exported graph (Cast + Div(255) are inside the ONNX,
 see research/export/export_pose.py), so this client sends raw bytes — 4x lighter
 on the wire than float32.
 """
+
 import cv2
 import numpy as np
+
+from visionguard_ai.settings import DEFAULT_POSE_CONFIDENCE, DEFAULT_POSE_IOU, DEFAULT_TRITON_URL
 
 IMGSZ = 640
 NUM_KEYPOINTS = 17
@@ -26,7 +29,7 @@ def letterbox(frame, size=IMGSZ, color=114):
     pad_x = (size - nw) // 2
     pad_y = (size - nh) // 2
     out = np.full((size, size, 3), color, dtype=np.uint8)
-    out[pad_y:pad_y + nh, pad_x:pad_x + nw] = resized
+    out[pad_y : pad_y + nh, pad_x : pad_x + nw] = resized
     return out, scale, pad_x, pad_y
 
 
@@ -61,7 +64,9 @@ def _nms(boxes_xyxy, scores, iou_thresh):
     return keep
 
 
-def decode(output0, scale, pad_x, pad_y, conf_thresh=0.25, iou_thresh=0.45):
+def decode(
+    output0, scale, pad_x, pad_y, conf_thresh=DEFAULT_POSE_CONFIDENCE, iou_thresh=DEFAULT_POSE_IOU
+):
     """
     output0: (56, 8400) for one image. Returns (boxes_xyxy (M,4), scores (M,),
     keypoints (M,17,3)) in ORIGINAL frame coordinates.
@@ -73,8 +78,11 @@ def decode(output0, scale, pad_x, pad_y, conf_thresh=0.25, iou_thresh=0.45):
     pred = pred[mask]
     scores = scores[mask]
     if len(pred) == 0:
-        return np.empty((0, 4), np.float32), np.empty((0,), np.float32), \
-            np.empty((0, NUM_KEYPOINTS, 3), np.float32)
+        return (
+            np.empty((0, 4), np.float32),
+            np.empty((0,), np.float32),
+            np.empty((0, NUM_KEYPOINTS, 3), np.float32),
+        )
 
     cx, cy, w, h = pred[:, 0], pred[:, 1], pred[:, 2], pred[:, 3]
     boxes = np.stack([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], axis=1)
@@ -92,10 +100,17 @@ def decode(output0, scale, pad_x, pad_y, conf_thresh=0.25, iou_thresh=0.45):
 
 
 class PoseClient:
-    def __init__(self, url='localhost:8001', model_name='yolo_pose',
-                 input_name='images_u8', output_name='output0',
-                 conf_thresh=0.25, iou_thresh=0.45):
+    def __init__(
+        self,
+        url=DEFAULT_TRITON_URL,
+        model_name="yolo_pose",
+        input_name="images_u8",
+        output_name="output0",
+        conf_thresh=DEFAULT_POSE_CONFIDENCE,
+        iou_thresh=DEFAULT_POSE_IOU,
+    ):
         import tritonclient.grpc as grpcclient
+
         self._grpcclient = grpcclient
         self.client = grpcclient.InferenceServerClient(url=url)
         self.model_name = model_name
@@ -108,11 +123,9 @@ class PoseClient:
         """Full frame -> (boxes_xyxy, scores, keypoints) in original coords."""
         chw, scale, pad_x, pad_y = preprocess(frame_bgr)
         batch = np.expand_dims(chw, 0)  # (1,3,640,640) uint8
-        inputs = [self._grpcclient.InferInput(self.input_name, batch.shape, 'UINT8')]
+        inputs = [self._grpcclient.InferInput(self.input_name, batch.shape, "UINT8")]
         inputs[0].set_data_from_numpy(batch)
         outputs = [self._grpcclient.InferRequestedOutput(self.output_name)]
-        response = self.client.infer(
-            model_name=self.model_name, inputs=inputs, outputs=outputs
-        )
+        response = self.client.infer(model_name=self.model_name, inputs=inputs, outputs=outputs)
         out = response.as_numpy(self.output_name)[0]  # (56, 8400)
         return decode(out, scale, pad_x, pad_y, self.conf_thresh, self.iou_thresh)
