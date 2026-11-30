@@ -67,6 +67,10 @@ class Layer1Processor:
         self.pose_model_version = pose_model_version
         self.metrics = Layer1Metrics()
 
+    def reset_tracker(self, tracker: object) -> None:
+        """Start a fresh tracking timeline after a finite video loops."""
+        self.tracker = tracker
+
     def process(self, captured: CapturedFrame) -> tuple[TrackedFrame, Layer1MetricsSnapshot]:
         pose_started = time.perf_counter()
         boxes, scores, keypoints = self.pose_client.infer(captured.frame_bgr)

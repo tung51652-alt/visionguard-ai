@@ -124,7 +124,9 @@ Với USB, OpenCV ưu tiên V4L2, đặt MJPG, kích thước, FPS và capture b
 1. Báo `CONNECTING` và mở nguồn.
 2. Khi đọc được frame, báo `ONLINE`.
 3. Nguồn live lỗi thì báo `OFFLINE`, release, chờ backoff và reconnect.
-4. Video file hết thì báo `EOF` và dừng.
+4. Video file hết thì mặc định báo `EOF` và dừng. Khi dùng `--loop-video`,
+   nguồn được mở lại từ đầu và pipeline reset tracker, trạng thái temporal,
+   overlay cùng bộ đệm evidence trước khi xử lý vòng mới.
 5. Video file được pace theo FPS nguồn để timestamp temporal gần thời gian thật.
 
 ### LatestFrameBuffer

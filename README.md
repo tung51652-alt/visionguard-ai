@@ -265,8 +265,15 @@ Trong vận hành dài hạn nên dùng đường dẫn ổn định:
 ```bash
 ./run_pipeline_demo.sh \
   --camera 1:fall-demo:/absolute/path/to/fall.mp4 \
+  --loop-video \
   --show
 ```
+
+`--loop-video` chỉ áp dụng cho video file. Khi hết file, pipeline mở lại từ
+đầu và xóa trạng thái theo thời gian của tracker, fall, PPE, zone, overlay và
+bộ đệm evidence. Việc reset này tránh nối nhầm cuối vòng trước với đầu vòng
+sau. Không có cờ này, video vẫn báo `EOF` và dừng như mặc định. USB và RTSP
+không bị ảnh hưởng bởi cờ này.
 
 ### RTSP
 

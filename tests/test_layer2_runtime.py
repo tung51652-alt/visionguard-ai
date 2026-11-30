@@ -83,6 +83,24 @@ def test_disabling_models_drains_queued_work_and_stops_new_dispatch():
     assert runtime.metrics().dispatched == disabled.dispatched
 
 
+def test_stream_reset_drains_old_tasks_and_allows_fresh_ppe_sampling():
+    runtime = Layer2Runtime(
+        CameraLayer2Config(
+            camera_id=1,
+            camera_key="cam1",
+            models=ModelToggles(zone=True, fall=True, ppe=True),
+        )
+    )
+    runtime.dispatch(tracked_frame())
+    assert runtime.metrics().queue_depths == {"zone": 1, "fall": 1, "ppe": 1}
+
+    runtime.reset_stream_state()
+    assert runtime.metrics().queue_depths == {"zone": 0, "fall": 0, "ppe": 0}
+
+    runtime.dispatch(tracked_frame())
+    assert runtime.metrics().queue_depths == {"zone": 1, "fall": 1, "ppe": 1}
+
+
 def test_ppe_state_requires_two_matching_observations_before_transition():
     stabilizer = PPEStateStabilizer(required_observations=2)
     violation = (1, 0, 0, 0)

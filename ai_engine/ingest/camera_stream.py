@@ -25,6 +25,7 @@ class CameraConfig:
     fps: int = 25
     fourcc: str = "MJPG"
     reconnect_backoff_seconds: float = 1.0
+    loop_file: bool = False
 
     @property
     def is_usb_source(self) -> bool:
@@ -99,6 +100,8 @@ class CameraIngest:
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
         self.reconnect_count = 0
+        self._loop_lock = threading.Lock()
+        self._loop_count = 0
 
     def start(self) -> None:
         if self._thread is not None and self._thread.is_alive():
@@ -121,15 +124,22 @@ class CameraIngest:
     def is_alive(self) -> bool:
         return self._thread is not None and self._thread.is_alive()
 
+    @property
+    def loop_count(self) -> int:
+        with self._loop_lock:
+            return self._loop_count
+
     def _status(self, status: str, message: str) -> None:
         if self._status_callback is not None:
             self._status_callback(status, message)
 
     def _capture_loop(self) -> None:
         while not self._stop.is_set():
+            opened = False
             try:
                 self._status("CONNECTING", f"Opening {self.config.source}")
                 self._stream.open()
+                opened = True
                 self._status("ONLINE", "Camera is producing frames")
                 if self._read_until_interrupted():
                     break
@@ -141,6 +151,16 @@ class CameraIngest:
                 self._stream.release()
 
             if not self.config.is_live_source:
+                if self.config.loop_file and opened and not self._stop.is_set():
+                    self.buffer.discard_pending()
+                    with self._loop_lock:
+                        self._loop_count += 1
+                        loop_count = self._loop_count
+                    self._status(
+                        "LOOPING",
+                        f"Video file ended; restarting from beginning (loop {loop_count})",
+                    )
+                    continue
                 self._status("EOF", "Video file ended")
                 break
             self.reconnect_count += 1

@@ -325,6 +325,7 @@ class EvidenceCapture:
         self._pending_falls: list[_PendingFall] = []
         self._last_enqueued_at = float("-inf")
         self._stop = threading.Event()
+        self._reset = threading.Event()
         self.dropped_frames = 0
         self._thread = threading.Thread(
             target=self._run, name=f"evidence-capture-{camera_key}", daemon=True
@@ -358,8 +359,14 @@ class EvidenceCapture:
     def submit_event(self, event: SafetyEvent) -> None:
         self._events.put(event)
 
+    def reset_stream_state(self) -> None:
+        """Separate evidence history when a finite video starts a new pass."""
+        self._reset.set()
+
     def _run(self) -> None:
         while not self._stop.is_set() or not self._frames.empty() or not self._events.empty():
+            if self._reset.is_set():
+                self._reset_at_boundary()
             self._drain_events()
             try:
                 frame = self._frames.get(timeout=0.1)
@@ -375,6 +382,27 @@ class EvidenceCapture:
                 self._finalize_fall(pending)
             except Exception:
                 log.exception("Could not finalize fall evidence %s", pending.event.event_id)
+
+    def _reset_at_boundary(self) -> None:
+        self._reset.clear()
+        self._drain_events()
+        for pending in list(self._pending_falls):
+            try:
+                self._finalize_fall(pending)
+            except Exception:
+                log.exception(
+                    "Could not finalize fall evidence at video loop %s",
+                    pending.event.event_id,
+                )
+        self._ring.clear()
+        self._last_enqueued_at = float("-inf")
+        while True:
+            try:
+                self._frames.get_nowait()
+            except queue.Empty:
+                break
+            else:
+                self._frames.task_done()
 
     def _drain_events(self) -> None:
         while True:

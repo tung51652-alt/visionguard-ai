@@ -5,7 +5,7 @@ set -euo pipefail
 # Examples:
 #   ./run_pipeline_demo.sh --camera 1:cam1:0 --show
 #   ./run_pipeline_demo.sh --camera 1:gate:rtsp://host/stream --show
-#   ./run_pipeline_demo.sh --camera 1:test:/absolute/path/test.mp4 --show
+#   ./run_pipeline_demo.sh --camera 1:test:/absolute/path/test.mp4 --loop-video --show
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$PROJECT_ROOT"
 if [[ -f "$PROJECT_ROOT/.env" ]]; then

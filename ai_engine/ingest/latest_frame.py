@@ -69,6 +69,15 @@ class LatestFrameBuffer:
             self._closed = True
             self._condition.notify_all()
 
+    def discard_pending(self) -> bool:
+        """Drop an unread frame, used when a finite source restarts."""
+        with self._condition:
+            if self._latest is None:
+                return False
+            self._latest = None
+            self._overwritten += 1
+            return True
+
     def stats(self) -> LatestFrameStats:
         with self._condition:
             return LatestFrameStats(

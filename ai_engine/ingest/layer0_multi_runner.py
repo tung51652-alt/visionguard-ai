@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import multiprocessing as mp
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Iterable
 
 import cv2
@@ -103,11 +103,23 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser.add_argument("--duration", type=float, default=0, help="seconds; 0 means until q/Ctrl-C or all file sources end")
     parser.add_argument("--consumer-delay-ms", type=float, default=0, help="simulate a slow next layer in every child")
     parser.add_argument("--show", action="store_true", help="show one window per camera; press q in any window to stop all")
+    parser.add_argument(
+        "--loop-video",
+        action="store_true",
+        help="restart finite video-file sources at EOF",
+    )
+
     args = parser.parse_args(argv)
     camera_ids = [config.camera_id for config in args.camera]
     camera_keys = [config.camera_key for config in args.camera]
     if len(camera_ids) != len(set(camera_ids)) or len(camera_keys) != len(set(camera_keys)):
         parser.error("Each --camera needs a unique camera ID and camera key")
+    configs = [
+        replace(config, loop_file=True)
+        if args.loop_video and not config.is_live_source
+        else config
+        for config in args.camera
+    ]
 
     context = mp.get_context("spawn")
     stop_event = context.Event()
@@ -118,7 +130,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             args=(config, options, stop_event),
             name=f"layer0-{config.camera_key}",
         )
-        for config in args.camera
+        for config in configs
     ]
     for process in processes:
         process.start()

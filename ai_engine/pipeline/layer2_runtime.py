@@ -216,6 +216,18 @@ class Layer2Runtime:
     def models(self) -> ModelToggles:
         return self.control.models()
 
+    def reset_stream_state(self) -> None:
+        """Clear per-track temporal state when a video restarts at frame zero."""
+        with self._branch_epoch_lock:
+            for branch in self.BRANCHES:
+                self._branch_epochs[branch] += 1
+                self._queues[branch].clear()
+        self._last_ppe.clear()
+        self._last_ppe_state.clear()
+        self._ppe_stabilizer = PPEStateStabilizer()
+        with self._zone_lock:
+            self._zone_revision += 1
+
     def _branch_epoch(self, branch: str) -> int:
         with self._branch_epoch_lock:
             return self._branch_epochs[branch]
@@ -338,6 +350,7 @@ class Layer2Runtime:
                 task: ZoneTask = self._queues["zone"].get(0.2)
             except queue.Empty:
                 continue
+            epoch = self._branch_epoch("zone")
             if not self.control.models().zone:
                 continue
             with self._zone_lock:
@@ -358,7 +371,10 @@ class Layer2Runtime:
                 )
                 loaded_revision = revision
             for zone in checker.check(task.track_id, task.bbox_xyxy):
-                if not self.control.models().zone:
+                if (
+                    not self.control.models().zone
+                    or self._branch_epoch("zone") != epoch
+                ):
                     break
                 self._emit(
                     RestrictedZoneEvent(
@@ -371,6 +387,8 @@ class Layer2Runtime:
             # Events are emitted only once per intrusion, but the overlay needs
             # a fresh state for every observed track so it can return to NORMAL
             # as soon as the foot point leaves all confirmed zones.
+            if self._branch_epoch("zone") != epoch:
+                continue
             self._update(
                 "zone",
                 task.track_id,

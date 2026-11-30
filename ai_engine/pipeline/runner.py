@@ -8,7 +8,7 @@ import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Iterable
 
 import cv2
@@ -331,6 +331,7 @@ def run_camera_process(
     next_telemetry_publish = time.monotonic() + 2.0
     next_frame_publish = time.monotonic()
     stale_drops = 0
+    handled_loop_count = ingest.loop_count
     ingest.start()
     started = time.monotonic()
     try:
@@ -348,6 +349,23 @@ def run_camera_process(
                 if not ingest.is_alive():
                     break
                 continue
+            loop_count = ingest.loop_count
+            if loop_count != handled_loop_count:
+                processor.reset_tracker(BotSortAdapter(frame_rate=config.fps))
+                layer2.reset_stream_state()
+                overlay_store.clear_all()
+                if evidence_capture is not None:
+                    evidence_capture.reset_stream_state()
+                handled_loop_count = loop_count
+                print(
+                    f"{prefix} video loop {loop_count}: reset tracker and analysis state",
+                    flush=True,
+                )
+                # The capture may have crossed EOF just after this frame was
+                # taken. Drop this boundary frame so no old timeline state can
+                # enter the freshly reset tracker.
+                continue
+
             frame_age_ms = (time.time() - captured.captured_at) * 1000
             if frame_age_ms > options.max_frame_age_ms:
                 stale_drops += 1
@@ -438,6 +456,12 @@ def main(argv: Iterable[str] | None = None) -> int:
     parser.add_argument("--iou", type=float, default=0.45)
     parser.add_argument("--max-frame-age-ms", type=float, default=250)
     parser.add_argument("--duration", type=float, default=0)
+    parser.add_argument(
+        "--loop-video",
+        action="store_true",
+        help="restart finite video-file sources at EOF and reset per-track state",
+    )
+
     parser.add_argument("--show", action="store_true", help="show compact bbox/ID/alerts and latency")
     parser.add_argument(
         "--layer2-models",
@@ -491,6 +515,12 @@ def main(argv: Iterable[str] | None = None) -> int:
         parser.error("Camera IDs must be unique")
     if len({camera.camera_key for camera in args.camera}) != len(args.camera):
         parser.error("Camera keys must be unique")
+    cameras = [
+        replace(camera, loop_file=True)
+        if args.loop_video and not camera.is_live_source
+        else camera
+        for camera in args.camera
+    ]
     if args.backend_event_url and not args.ai_service_token:
         parser.error("--ai-service-token is required when backend publishing is enabled")
     if args.event_buffer_size <= 0:
@@ -528,7 +558,7 @@ def main(argv: Iterable[str] | None = None) -> int:
         args.preview_fps,
     )
     if options.backend_event_url and not args.skip_camera_registration:
-        register_runtime_cameras(args.camera, options)
+        register_runtime_cameras(cameras, options)
 
     context = mp.get_context("spawn")
     stop_event = context.Event()
@@ -538,7 +568,7 @@ def main(argv: Iterable[str] | None = None) -> int:
             args=(camera, options, stop_event),
             name=f"pipeline-{camera.camera_key}",
         )
-        for camera in args.camera
+        for camera in cameras
     ]
     for process in processes:
         process.start()

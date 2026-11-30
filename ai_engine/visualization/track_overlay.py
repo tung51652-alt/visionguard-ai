@@ -182,6 +182,11 @@ class OverlayStateStore:
                     current = replace(current, zones=())
                 self._states[track_id] = current
 
+    def clear_all(self) -> None:
+        """Drop every visible track state at a source timeline boundary."""
+        with self._lock:
+            self._states.clear()
+
     def snapshot(self) -> dict[str, TrackOverlayState]:
         with self._lock:
             return dict(self._states)
