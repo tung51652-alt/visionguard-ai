@@ -21,13 +21,13 @@ sequence demonstrates pipeline behavior with scripted inputs.
 
 The demo project seeds a standard user account and uses its JWT to create the
 restricted zone through the product API. The engine receives the zone through
-the existing runtime-config poll. Evidence uses the production capture and
-encoding path. The demo keeps recent JPEGs and MP4s in the engine container,
-so browser playback through Azure is outside the default demo.
+the existing runtime-config poll. Evidence uses the production capture,
+encoding, and upload lifecycle. The API stores JPEGs and MP4s in a named
+volume and serves them to the dashboard through time-limited links.
 
 ## Consequences
 
 `make demo` builds a CPU image with headless OpenCV and starts an isolated
 Compose project. The simulation needs no camera, Triton, ONNX artifacts, or
-object storage. The repeatable scene can exercise zone entry, missing PPE,
-fall warning, and fall escalation each cycle.
+Azure account. The repeatable scene can exercise zone entry, missing PPE,
+fall warning, fall escalation, and evidence playback each cycle.

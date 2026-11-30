@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 
 
 class RetentionService:
-    """Delete old violations without allowing evidence blobs to accumulate forever."""
+    """Delete old violations and their stored evidence."""
 
     @staticmethod
     def _delete_candidates(db: Session, violations: list[Violation]) -> int:
@@ -50,22 +50,27 @@ class RetentionService:
         if keep_violations >= max_violations:
             raise ValueError("keep_violations must be smaller than max_violations")
         cutoff = datetime.now(UTC) - timedelta(days=retention_days)
-        aged = (
+        aged_query = (
             db.query(Violation)
             .filter(Violation.detected_time < cutoff)
             .order_by(Violation.detected_time.asc(), Violation.id.asc())
-            .all()
         )
+        local_storage = storage_service.uses_local_storage()
+        if local_storage:
+            aged_query = aged_query.with_for_update()
+        aged = aged_query.all()
         age_deleted = RetentionService._delete_candidates(db, aged)
         count = db.query(Violation).count()
         capacity_deleted = 0
         if count >= max_violations:
-            candidates = (
+            candidates_query = (
                 db.query(Violation)
                 .order_by(Violation.detected_time.asc(), Violation.id.asc())
                 .limit(count - keep_violations)
-                .all()
             )
+            if local_storage:
+                candidates_query = candidates_query.with_for_update()
+            candidates = candidates_query.all()
             capacity_deleted = RetentionService._delete_candidates(db, candidates)
         return {
             "age_deleted": age_deleted,

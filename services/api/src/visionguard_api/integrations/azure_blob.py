@@ -3,16 +3,10 @@
 from __future__ import annotations
 
 import contextlib
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
-
-@dataclass(frozen=True)
-class UploadLease:
-    url: str
-    headers: dict[str, str]
-    expires_in_seconds: int
+from visionguard_api.integrations.evidence_storage import UploadLease as UploadLease
 
 
 def _connection_string_parts(connection_string: str) -> dict[str, str]:

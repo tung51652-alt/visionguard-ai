@@ -66,7 +66,6 @@ def _add_pipeline_arguments(parser: argparse.ArgumentParser, settings: Settings)
         inference_backend=settings.inference_backend,
         demo_user_email=settings.demo_user_email,
         demo_user_password=settings.demo_user_password,
-        evidence_local_only=settings.evidence_local_only,
     )
     parser.add_argument(
         "--camera",
@@ -133,7 +132,7 @@ def _add_pipeline_arguments(parser: argparse.ArgumentParser, settings: Settings)
         "--evidence",
         action=argparse.BooleanOptionalAction,
         default=settings.evidence_enabled,
-        help="capture evidence (uploads by default, uses disk in local-only mode)",
+        help="capture and upload evidence",
     )
     parser.add_argument(
         "--evidence-spool-dir",
@@ -180,7 +179,7 @@ def _run_pipeline(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
         parser.error("--runtime-config-poll-seconds must be positive")
     if not 0 < args.preview_fps <= 30:
         parser.error("--preview-fps must be between 0 and 30")
-    if args.evidence and not args.evidence_local_only and not args.backend_event_url:
+    if args.evidence and not args.backend_event_url:
         parser.error("--evidence requires --backend-event-url")
     if (
         min(
@@ -214,7 +213,6 @@ def _run_pipeline(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
         fall_threshold=args.fall_threshold,
         log_level=args.log_level,
         inference_backend=args.inference_backend,
-        evidence_local_only=args.evidence_local_only,
     )
     if factory_ids and bool(args.demo_user_email) != bool(args.demo_user_password):
         parser.error("Set both VG_DEMO_USER_EMAIL and VG_DEMO_USER_PASSWORD to seed factory zones")
