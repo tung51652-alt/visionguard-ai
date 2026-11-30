@@ -3,16 +3,16 @@
 Revision ID: 20260801_0003
 Revises: 20260731_0002
 """
-from typing import Sequence, Union
 
-from alembic import op
+from collections.abc import Sequence
+
 import sqlalchemy as sa
-
+from alembic import op
 
 revision: str = "20260801_0003"
-down_revision: Union[str, None] = "20260731_0002"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | None = "20260731_0002"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def _infer_source_type(source: str) -> str:
@@ -66,9 +66,7 @@ def upgrade() -> None:
                 "camera_id": camera["id"],
             },
         )
-    op.alter_column(
-        "cameras", "source_type", existing_type=sa.String(20), nullable=False
-    )
+    op.alter_column("cameras", "source_type", existing_type=sa.String(20), nullable=False)
     op.add_column(
         "cameras",
         sa.Column("config_revision", sa.BigInteger(), server_default="1", nullable=False),
@@ -79,18 +77,14 @@ def upgrade() -> None:
     op.add_column("cameras", sa.Column("applied_ppe_enabled", sa.Boolean(), nullable=True))
     op.add_column(
         "cameras",
-        sa.Column(
-            "config_status", sa.String(20), server_default="OFFLINE", nullable=False
-        ),
+        sa.Column("config_status", sa.String(20), server_default="OFFLINE", nullable=False),
     )
     op.add_column("cameras", sa.Column("config_error", sa.String(1000), nullable=True))
     op.add_column(
         "cameras",
         sa.Column("config_applied_at", sa.DateTime(timezone=True), nullable=True),
     )
-    op.add_column(
-        "cameras", sa.Column("last_seen_at", sa.DateTime(timezone=True), nullable=True)
-    )
+    op.add_column("cameras", sa.Column("last_seen_at", sa.DateTime(timezone=True), nullable=True))
     op.execute(
         "UPDATE cameras SET config_status = "
         "CASE WHEN status = 'ONLINE' THEN 'PENDING' ELSE 'OFFLINE' END"
@@ -106,9 +100,7 @@ def upgrade() -> None:
         "config_status IN ('PENDING', 'APPLIED', 'FAILED', 'OFFLINE')",
     )
 
-    op.add_column(
-        "zones", sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True)
-    )
+    op.add_column("zones", sa.Column("deleted_at", sa.DateTime(timezone=True), nullable=True))
 
 
 def downgrade() -> None:

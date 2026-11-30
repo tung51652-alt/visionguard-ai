@@ -1,9 +1,10 @@
 """Authoritative contracts exchanged inside the AI pipeline and with the API."""
+
 from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
 from typing import ClassVar, TypeAlias
 
@@ -135,9 +136,7 @@ class SafetyEvent:
 
     @property
     def iso_detected_time(self) -> str:
-        return datetime.fromtimestamp(self.detected_at, tz=timezone.utc).isoformat(
-            timespec="milliseconds"
-        )
+        return datetime.fromtimestamp(self.detected_at, tz=UTC).isoformat(timespec="milliseconds")
 
     def to_backend_payload(self) -> dict[str, object]:
         """Serialize the stable Layer 2 -> backend JSON contract."""
@@ -255,9 +254,9 @@ class CameraStatusEvent:
             "event_category": "CAMERA_STATUS",
             "camera_id": self.camera_id,
             "status": self.status.value,
-            "observed_time": datetime.fromtimestamp(
-                self.observed_at, tz=timezone.utc
-            ).isoformat(timespec="milliseconds"),
+            "observed_time": datetime.fromtimestamp(self.observed_at, tz=UTC).isoformat(
+                timespec="milliseconds"
+            ),
             "reason": self.reason,
             "source": self.source,
         }

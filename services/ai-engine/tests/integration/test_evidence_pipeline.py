@@ -5,18 +5,18 @@ import cv2
 import imageio_ffmpeg
 import numpy as np
 
-from visionguard_ai.domain.events import (
-    FallDetectedEvent,
-    PPEViolationEvent,
-    PpeViolationCode,
-    TrackObservation,
-    TrackedFrame,
-)
 from visionguard_ai.delivery.evidence import (
     EvidenceCapture,
     EvidenceFile,
     EvidenceJob,
     EvidenceUploader,
+)
+from visionguard_ai.domain.events import (
+    FallDetectedEvent,
+    PpeViolationCode,
+    PPEViolationEvent,
+    TrackedFrame,
+    TrackObservation,
 )
 
 
@@ -176,9 +176,7 @@ def test_uploader_uses_signed_put_and_removes_spool_after_complete(tmp_path):
         session=session,
         retries=0,
     )
-    uploader.submit(
-        EvidenceJob(event_id, (EvidenceFile("IMAGE", "image/jpeg", image),))
-    )
+    uploader.submit(EvidenceJob(event_id, (EvidenceFile("IMAGE", "image/jpeg", image),)))
     uploader.close(timeout=3)
     assert uploader.stats()["uploaded"] == 1
     assert not image.exists()

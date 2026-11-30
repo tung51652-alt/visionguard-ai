@@ -1,6 +1,7 @@
 """FastAPI Layer 4 API and event gateway."""
+
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, HTTPException, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,10 +21,8 @@ async def lifespan(_app: FastAPI):
         yield
     finally:
         task.cancel()
-        try:
+        with suppress(asyncio.CancelledError):
             await task
-        except asyncio.CancelledError:
-            pass
 
 
 app = FastAPI(
@@ -63,7 +62,5 @@ async def websocket_alerts(websocket: WebSocket):
 
 
 @app.websocket("/ws/cameras/{camera_id}")
-async def websocket_camera_frames(
-    websocket: WebSocket, camera_id: int, overlay: bool = True
-):
+async def websocket_camera_frames(websocket: WebSocket, camera_id: int, overlay: bool = True):
     await camera_frames_endpoint(websocket, camera_id, overlay)

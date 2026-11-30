@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from visionguard_api.core.config import settings
 from visionguard_api.core.deps import get_db
+from visionguard_api.realtime.frame_store import latest_frames
+from visionguard_api.realtime.ws import alerts_manager, camera_frames_manager
 from visionguard_api.schemas.camera import (
     CameraOut,
     CameraRuntimeConfig,
@@ -14,6 +16,11 @@ from visionguard_api.schemas.camera import (
     CameraTelemetryIn,
     CameraTelemetryOut,
 )
+from visionguard_api.schemas.event import (
+    CameraStatusRequest,
+    EventIngestResponse,
+    SafetyEventRequest,
+)
 from visionguard_api.schemas.evidence import (
     EvidenceCompleteRequest,
     EvidenceFailRequest,
@@ -21,17 +28,10 @@ from visionguard_api.schemas.evidence import (
     EvidencePresignRequest,
     EvidencePresignResponse,
 )
-from visionguard_api.schemas.event import (
-    CameraStatusRequest,
-    EventIngestResponse,
-    SafetyEventRequest,
-)
 from visionguard_api.services.camera_service import camera_service
 from visionguard_api.services.evidence_service import evidence_service
 from visionguard_api.services.system_event_service import system_event_service
 from visionguard_api.services.violation_service import violation_service
-from visionguard_api.realtime.ws import alerts_manager, camera_frames_manager
-from visionguard_api.realtime.frame_store import latest_frames
 
 router = APIRouter()
 
@@ -57,9 +57,7 @@ def register_runtime_camera(
     return camera
 
 
-@router.get(
-    "/cameras/{camera_id}/runtime-config", response_model=CameraRuntimeConfig
-)
+@router.get("/cameras/{camera_id}/runtime-config", response_model=CameraRuntimeConfig)
 def get_runtime_config(
     camera_id: int,
     db: Session = Depends(get_db),
@@ -68,9 +66,7 @@ def get_runtime_config(
     return camera_service.get_runtime_config(db, camera_id)
 
 
-@router.post(
-    "/cameras/{camera_id}/runtime-config/ack", response_model=CameraOut
-)
+@router.post("/cameras/{camera_id}/runtime-config/ack", response_model=CameraOut)
 def acknowledge_runtime_config(
     camera_id: int,
     payload: CameraRuntimeConfigAck,

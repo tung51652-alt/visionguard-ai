@@ -2,19 +2,19 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
-
 from visionguard_ai.domain.events import (
     CameraStatus,
     CameraStatusEvent,
     FallDetectedEvent,
 )
+
 from visionguard_api.core.deps import get_db
 from visionguard_api.db.base import Base
+from visionguard_api.integrations.azure_blob import UploadLease
 from visionguard_api.main import app
 from visionguard_api.models.camera import Camera
 from visionguard_api.models.system_event import SystemEvent
 from visionguard_api.models.violation import Violation
-from visionguard_api.integrations.azure_blob import UploadLease
 
 TOKEN = "local-ai-service-token-change-me"
 HEADERS = {"Authorization": f"Bearer {TOKEN}"}
@@ -106,13 +106,13 @@ def test_contract_rejects_removed_schema_fields_and_unknown_camera():
             confidence=0.8,
         ).to_backend_payload()
         payload["schema_version"] = "1.0"
-        assert client.post(
-            "/api/v1/internal/events", headers=HEADERS, json=payload
-        ).status_code == 422
+        assert (
+            client.post("/api/v1/internal/events", headers=HEADERS, json=payload).status_code == 422
+        )
         payload.pop("schema_version")
-        assert client.post(
-            "/api/v1/internal/events", headers=HEADERS, json=payload
-        ).status_code == 404
+        assert (
+            client.post("/api/v1/internal/events", headers=HEADERS, json=payload).status_code == 404
+        )
     finally:
         close_test_app(client, engine)
 
@@ -172,9 +172,12 @@ def test_fall_evidence_presign_and_complete_lifecycle(monkeypatch):
             detected_at=NOW,
             confidence=0.96,
         )
-        assert client.post(
-            "/api/v1/internal/events", headers=HEADERS, json=event.to_backend_payload()
-        ).status_code == 201
+        assert (
+            client.post(
+                "/api/v1/internal/events", headers=HEADERS, json=event.to_backend_payload()
+            ).status_code
+            == 201
+        )
 
         presign = client.post(
             f"/api/v1/internal/events/{event.event_id}/evidence/presign",
@@ -221,7 +224,8 @@ def test_fall_evidence_presign_and_complete_lifecycle(monkeypatch):
 
 
 def test_ppe_evidence_rejects_video(monkeypatch):
-    from visionguard_ai.domain.events import PPEViolationEvent, PpeViolationCode
+    from visionguard_ai.domain.events import PpeViolationCode, PPEViolationEvent
+
     from visionguard_api.services.storage_service import storage_service
 
     monkeypatch.setattr(
@@ -242,17 +246,16 @@ def test_ppe_evidence_rejects_video(monkeypatch):
             detected_at=NOW,
             violation_codes=(PpeViolationCode.NO_HELMET,),
         )
-        assert client.post(
-            "/api/v1/internal/events", headers=HEADERS, json=event.to_backend_payload()
-        ).status_code == 201
+        assert (
+            client.post(
+                "/api/v1/internal/events", headers=HEADERS, json=event.to_backend_payload()
+            ).status_code
+            == 201
+        )
         response = client.post(
             f"/api/v1/internal/events/{event.event_id}/evidence/presign",
             headers=HEADERS,
-            json={
-                "objects": [
-                    {"kind": "VIDEO", "content_type": "video/mp4", "size_bytes": 1000}
-                ]
-            },
+            json={"objects": [{"kind": "VIDEO", "content_type": "video/mp4", "size_bytes": 1000}]},
         )
         assert response.status_code == 422
     finally:

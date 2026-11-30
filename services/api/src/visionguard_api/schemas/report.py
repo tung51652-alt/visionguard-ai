@@ -1,4 +1,3 @@
-from typing import List
 from pydantic import BaseModel
 
 
@@ -17,5 +16,5 @@ class ReportSummaryOut(BaseModel):
     total_violations: int
     total_cameras: int
     total_users: int
-    violations_by_type: List[ViolationTypeSummary]
-    violations_by_camera: List[CameraViolationSummary]
+    violations_by_type: list[ViolationTypeSummary]
+    violations_by_camera: list[CameraViolationSummary]

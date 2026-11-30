@@ -2,10 +2,10 @@
 
 import numpy as np
 
+from visionguard_ai.cli import parse_camera_spec
 from visionguard_ai.domain.events import CapturedFrame
 from visionguard_ai.ingest.camera import CameraConfig, CameraIngest
 from visionguard_ai.ingest.frame_buffer import LatestFrameBuffer
-from visionguard_ai.cli import parse_camera_spec
 
 
 def frame(index: int) -> CapturedFrame:

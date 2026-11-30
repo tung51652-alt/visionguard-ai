@@ -1,14 +1,15 @@
 """Unit tests for Layer 2 dispatch without starting detector threads."""
+
 import numpy as np
 
 from visionguard_ai.analytics.ppe.stabilizer import PPEStateStabilizer
-from visionguard_ai.domain.events import TrackObservation, TrackedFrame
 from visionguard_ai.analytics.runtime import (
     CameraLayer2Config,
     Layer2Control,
     Layer2Runtime,
     ModelToggles,
 )
+from visionguard_ai.domain.events import TrackedFrame, TrackObservation
 
 
 def tracked_frame():

@@ -1,8 +1,8 @@
 """
 Fall detection branch — 4-block pipeline matching the delivered model.
 
-The model (Compact Temporal Transformer, trained in research/notebooks/fall_detection_training.ipynb on
-Multiple Cameras Fall Dataset, keypoints from YOLO11n-pose) consumes a window of
+The Compact Temporal Transformer was trained on the Multiple Cameras Fall Dataset.
+The training notebook uses YOLO11n-pose keypoints. The model consumes a window of
 shape (60, 85): 51 normalized pose values (17 COCO keypoints x x,y,conf) plus
 34 joint velocities.
 
@@ -21,7 +21,5 @@ Blocks:
     [3] TritonFallDetector   — gRPC call to the fall_model on Triton
     [4] FallDecision         — threshold + M-of-N debounce + per-track cooldown
 
-HeuristicFallDetector is kept as an independent safety net (WARNING severity):
-the model's fall recall is 0.45 at the shipped threshold, so a second detector
-with different failure modes meaningfully reduces missed falls.
+HeuristicFallDetector classifies posture for escalation and recovery.
 """

@@ -1,4 +1,5 @@
 """Compact thread-safe overlay state for asynchronous Layer 2 results."""
+
 from __future__ import annotations
 
 import threading
@@ -8,6 +9,7 @@ from dataclasses import dataclass, replace
 import cv2
 import numpy as np
 
+from visionguard_ai.analytics.runtime import LocalTrackUpdate
 from visionguard_ai.domain.events import (
     FallDetectedEvent,
     FallSuspectedEvent,
@@ -15,7 +17,6 @@ from visionguard_ai.domain.events import (
     RestrictedZoneEvent,
     SafetyEvent,
 )
-from visionguard_ai.analytics.runtime import LocalTrackUpdate
 
 PPE_LABELS = {
     "no_helmet": "NO HELMET",
@@ -72,8 +73,7 @@ class OverlayStateStore:
             stale = [
                 track_id
                 for track_id, state in self._states.items()
-                if track_id not in visible
-                and now - state.last_seen_at > self.missing_track_ttl_s
+                if track_id not in visible and now - state.last_seen_at > self.missing_track_ttl_s
             ]
             for track_id in stale:
                 del self._states[track_id]
@@ -106,14 +106,10 @@ class OverlayStateStore:
                     detected = phase == "CRITICAL"
                 else:
                     warning = current.fall_warning
-                    detected = current.fall_detected or bool(
-                        update.details.get("detected", False)
-                    )
+                    detected = current.fall_detected or bool(update.details.get("detected", False))
                 current = replace(
                     current,
-                    fall_probability=(
-                        float(probability) if probability is not None else None
-                    ),
+                    fall_probability=(float(probability) if probability is not None else None),
                     fall_warning=warning,
                     fall_detected=detected,
                     updated_at=update.captured_at,
@@ -161,8 +157,7 @@ class OverlayStateStore:
             current = self._states.get(track_id)
             if current is not None:
                 self._states[track_id] = replace(
-                    current, fall_warning=False, fall_detected=False,
-                    fall_probability=None
+                    current, fall_warning=False, fall_detected=False, fall_probability=None
                 )
 
     def clear_branch(self, branch: str) -> None:
@@ -173,8 +168,7 @@ class OverlayStateStore:
             for track_id, current in tuple(self._states.items()):
                 if branch == "fall":
                     current = replace(
-                        current, fall_warning=False, fall_detected=False,
-                        fall_probability=None
+                        current, fall_warning=False, fall_detected=False, fall_probability=None
                     )
                 elif branch == "ppe":
                     current = replace(current, ppe_violations=())
@@ -223,14 +217,10 @@ def _draw_label(frame, text: str, origin: tuple[int, int], color) -> None:
         color,
         -1,
     )
-    cv2.putText(
-        frame, text, (x + 4, y - baseline), font, scale, WHITE, thickness, cv2.LINE_AA
-    )
+    cv2.putText(frame, text, (x + 4, y - baseline), font, scale, WHITE, thickness, cv2.LINE_AA)
 
 
-def draw_tracking_overlay(
-    frame, tracked, metrics, store: OverlayStateStore, zones=()
-) -> None:
+def draw_tracking_overlay(frame, tracked, metrics, store: OverlayStateStore, zones=()) -> None:
     """Draw compact bboxes and a small alert panel; no pose skeleton."""
     _draw_zones(frame, zones)
     store.mark_seen((person.track_id for person in tracked.persons), tracked.captured_at)
@@ -295,9 +285,7 @@ def _draw_alert_panel(frame, states: dict[str, TrackOverlayState], max_rows: int
     rows = active[:max_rows]
     panel_height = 35 + 29 * len(rows) + (24 if len(active) > max_rows else 0)
     overlay = frame.copy()
-    cv2.rectangle(
-        overlay, (x1, y1), (frame.shape[1] - 10, y1 + panel_height), DARK, -1
-    )
+    cv2.rectangle(overlay, (x1, y1), (frame.shape[1] - 10, y1 + panel_height), DARK, -1)
     cv2.addWeighted(overlay, 0.78, frame, 0.22, 0, frame)
     cv2.putText(
         frame,

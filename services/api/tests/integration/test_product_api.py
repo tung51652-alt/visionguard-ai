@@ -1,15 +1,14 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+import visionguard_api.realtime.ws as ws_module
 from visionguard_api.core.deps import get_db
 from visionguard_api.db.base import Base
 from visionguard_api.main import app
-import visionguard_api.realtime.ws as ws_module
-
 
 AI_HEADERS = {"Authorization": "Bearer local-ai-service-token-change-me"}
 
@@ -43,10 +42,13 @@ def test_authenticated_product_runtime_control_and_live_frame_flow():
     client, engine, original_ws_session = make_client()
     try:
         assert client.get("/api/v1/cameras").status_code == 401
-        assert client.post(
-            "/api/v1/auth/register",
-            json={"gmail": "operator@gmail.com", "password": "strong-password"},
-        ).status_code == 201
+        assert (
+            client.post(
+                "/api/v1/auth/register",
+                json={"gmail": "operator@gmail.com", "password": "strong-password"},
+            ).status_code
+            == 201
+        )
         login = client.post(
             "/api/v1/auth/login",
             json={"gmail": "operator@gmail.com", "password": "strong-password"},
@@ -111,21 +113,22 @@ def test_authenticated_product_runtime_control_and_live_frame_flow():
             json={
                 "processing_fps": 24.5,
                 "latency_ms": 31.2,
-                "last_frame_at": datetime.now(timezone.utc).isoformat(),
+                "last_frame_at": datetime.now(UTC).isoformat(),
             },
         )
         assert telemetry.status_code == 200
         assert telemetry.json()["processing_fps"] == 24.5
 
         jpeg = b"\xff\xd8product-frame\xff\xd9"
-        assert client.post(
-            f"/api/v1/internal/cameras/{camera_id}/frame?overlay=true",
-            headers={**AI_HEADERS, "Content-Type": "image/jpeg"},
-            content=jpeg,
-        ).status_code == 204
-        frame = client.get(
-            f"/api/v1/cameras/{camera_id}/stream?overlay=true", headers=user_headers
+        assert (
+            client.post(
+                f"/api/v1/internal/cameras/{camera_id}/frame?overlay=true",
+                headers={**AI_HEADERS, "Content-Type": "image/jpeg"},
+                content=jpeg,
+            ).status_code
+            == 204
         )
+        frame = client.get(f"/api/v1/cameras/{camera_id}/stream?overlay=true", headers=user_headers)
         assert frame.status_code == 200
         assert frame.content == jpeg
         assert frame.headers["content-type"] == "image/jpeg"
@@ -154,7 +157,7 @@ def test_authenticated_product_runtime_control_and_live_frame_flow():
                     "event_category": "CAMERA_STATUS",
                     "camera_id": camera_id,
                     "status": "ONLINE",
-                    "observed_time": datetime.now(timezone.utc).isoformat(),
+                    "observed_time": datetime.now(UTC).isoformat(),
                     "source": "TEST",
                 },
             )

@@ -1,13 +1,13 @@
-from sqlalchemy.orm import Session
 from sqlalchemy import func
+from sqlalchemy.orm import Session
 
-from visionguard_api.models.violation import Violation
 from visionguard_api.models.camera import Camera
 from visionguard_api.models.user import User
+from visionguard_api.models.violation import Violation
 from visionguard_api.schemas.report import (
+    CameraViolationSummary,
     ReportSummaryOut,
     ViolationTypeSummary,
-    CameraViolationSummary
 )
 
 
@@ -26,8 +26,7 @@ class ReportService:
             .all()
         )
         violations_by_type = [
-            ViolationTypeSummary(violation_type=v_type, count=cnt)
-            for v_type, cnt in type_counts
+            ViolationTypeSummary(violation_type=v_type, count=cnt) for v_type, cnt in type_counts
         ]
 
         # Group by camera
@@ -48,7 +47,7 @@ class ReportService:
             total_cameras=total_cameras,
             total_users=total_users,
             violations_by_type=violations_by_type,
-            violations_by_camera=violations_by_camera
+            violations_by_camera=violations_by_camera,
         )
 
 

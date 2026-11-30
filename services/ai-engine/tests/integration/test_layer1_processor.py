@@ -35,7 +35,9 @@ def test_botsort_adapter_uses_detection_index_for_keypoints() -> None:
     detections = np.array([[0, 0, 10, 10, 0.5, 0], [10, 20, 50, 100, 0.9, 0]], dtype=np.float32)
     keypoints = np.zeros((2, 17, 3), dtype=np.float32)
     keypoints[1, :, 0] = 42
-    matches = BotSortAdapter(tracker=FakeBoxMot()).update(detections, keypoints, np.zeros((120, 160, 3), dtype=np.uint8))
+    matches = BotSortAdapter(tracker=FakeBoxMot()).update(
+        detections, keypoints, np.zeros((120, 160, 3), dtype=np.uint8)
+    )
     assert len(matches) == 1
     assert matches[0].native_track_id == 9
     assert matches[0].detection_index == 1

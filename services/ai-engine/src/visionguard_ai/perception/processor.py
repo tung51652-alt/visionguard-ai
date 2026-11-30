@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from visionguard_ai.domain.events import CapturedFrame, TrackObservation, TrackedFrame
+from visionguard_ai.domain.events import CapturedFrame, TrackedFrame, TrackObservation
 from visionguard_ai.perception.tracker import TrackerMatch
 
 
@@ -38,7 +38,10 @@ class Layer1Metrics:
 
     def snapshot(self, active_tracks: int) -> Layer1MetricsSnapshot:
         elapsed = max(time.perf_counter() - self._started_at, 1e-9)
-        average = lambda values: sum(values) / len(values) if values else 0.0
+
+        def average(values: deque[float]) -> float:
+            return sum(values) / len(values) if values else 0.0
+
         return Layer1MetricsSnapshot(
             processing_fps=self._processed / elapsed,
             pose_ms=average(self._pose_ms),

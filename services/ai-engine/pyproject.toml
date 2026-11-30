@@ -8,6 +8,7 @@ version = "0.1.0"
 description = "VisionGuard camera ingest, tracking, and safety analytics"
 requires-python = ">=3.12"
 dependencies = [
+    "pydantic-settings>=2.5,<3",
     "opencv-python>=4.9.0.80",
     "numpy>=1.24.0",
     "tritonclient[grpc]>=2.40.0",
@@ -20,7 +21,7 @@ dependencies = [
 visionguard-ai = "visionguard_ai.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<9", "ruff"]
+dev = ["pytest>=8,<9", "ruff==0.17.6", "mypy>=1,<2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -29,8 +30,17 @@ where = ["src"]
 "visionguard_ai.analytics.fall" = ["inference_config.json"]
 
 [tool.ruff]
-target-version = "py312"
+extend = "../../ruff.toml"
 src = ["src", "tests"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_ignores = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# Keep the runtime event alias and the string enums' existing string representation.
+"src/visionguard_ai/domain/events.py" = ["UP040", "UP042"]

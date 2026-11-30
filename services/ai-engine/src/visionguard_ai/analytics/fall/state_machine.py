@@ -19,7 +19,7 @@ class FallDecision:
         self.m = int(m)
         self.n = int(n)
         self.cooldown_seconds = float(cooldown_seconds)
-        self._history = {}    # track_id -> deque of bool (last n predictions)
+        self._history = {}  # track_id -> deque of bool (last n predictions)
         self._last_fired = {}  # track_id -> timestamp
 
     def update(self, track_id, probability, now):
@@ -68,8 +68,9 @@ class _FallIncident:
 class FallProcessor:
     """Layer 2 temporal Fall branch consuming lightweight FallTask values."""
 
-    def __init__(self, config, detector, decision=None, inference_interval_s=0.25,
-                 posture_detector=None):
+    def __init__(
+        self, config, detector, decision=None, inference_interval_s=0.25, posture_detector=None
+    ):
         self.config = config
         self.detector = detector
         self.preprocessor = FallPreprocessor(config)
@@ -97,10 +98,7 @@ class FallProcessor:
         elif still_down is False:
             if incident.upright_since is None:
                 incident.upright_since = now
-            elif (
-                now - incident.upright_since
-                >= self.config.recovery_confirmation_seconds
-            ):
+            elif now - incident.upright_since >= self.config.recovery_confirmation_seconds:
                 del self._incidents[track_id]
                 return "NORMAL", False, True
 
@@ -108,8 +106,7 @@ class FallProcessor:
         if (
             not incident.critical
             and still_down is True
-            and now - incident.started_at
-            >= self.config.still_down_confirmation_seconds
+            and now - incident.started_at >= self.config.still_down_confirmation_seconds
         ):
             incident.critical = True
             critical_fired = True
@@ -125,21 +122,35 @@ class FallProcessor:
             task.track_id, raw_frames, task.captured_at
         )
         incident = self._incidents.get(task.track_id)
-        event_confidence = (
-            incident.trigger_confidence if incident is not None else None
-        )
+        event_confidence = incident.trigger_confidence if incident is not None else None
         last = self._last_inference.get(task.track_id)
         if last is not None and task.captured_at - last < self.inference_interval_s:
-            return FallAnalysis(task.camera_id, task.camera_key, task.track_id,
-                                task.captured_at, None, len(timed_frames), phase,
-                                critical_fired=critical_fired, recovered=recovered,
-                                event_confidence=event_confidence)
+            return FallAnalysis(
+                task.camera_id,
+                task.camera_key,
+                task.track_id,
+                task.captured_at,
+                None,
+                len(timed_frames),
+                phase,
+                critical_fired=critical_fired,
+                recovered=recovered,
+                event_confidence=event_confidence,
+            )
         features = self.preprocessor.transform_timed(timed_frames)
         if features is None:
-            return FallAnalysis(task.camera_id, task.camera_key, task.track_id,
-                                task.captured_at, None, len(timed_frames), phase,
-                                critical_fired=critical_fired, recovered=recovered,
-                                event_confidence=event_confidence)
+            return FallAnalysis(
+                task.camera_id,
+                task.camera_key,
+                task.track_id,
+                task.captured_at,
+                None,
+                len(timed_frames),
+                phase,
+                critical_fired=critical_fired,
+                recovered=recovered,
+                event_confidence=event_confidence,
+            )
         probability = self.detector.predict(features)
         self._last_inference[task.track_id] = task.captured_at
         fired = self.decision.update(task.track_id, probability, task.captured_at)
@@ -150,10 +161,19 @@ class FallProcessor:
             phase = "WARNING"
             warning_fired = True
             event_confidence = incident.trigger_confidence
-        return FallAnalysis(task.camera_id, task.camera_key, task.track_id,
-                            task.captured_at, probability, len(timed_frames), phase,
-                            warning_fired, critical_fired, recovered,
-                            event_confidence)
+        return FallAnalysis(
+            task.camera_id,
+            task.camera_key,
+            task.track_id,
+            task.captured_at,
+            probability,
+            len(timed_frames),
+            phase,
+            warning_fired,
+            critical_fired,
+            recovered,
+            event_confidence,
+        )
 
     def drop_track(self, track_id):
         self.buffer.drop_track(track_id)

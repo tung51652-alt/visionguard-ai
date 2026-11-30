@@ -1,9 +1,9 @@
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
-from visionguard_api.core.deps import get_db, get_current_user
+from visionguard_api.core.deps import get_current_user, get_db
 from visionguard_api.models.user import User
-from visionguard_api.schemas.auth import UserRegister, UserLogin, TokenResponse, UserOut
+from visionguard_api.schemas.auth import TokenResponse, UserLogin, UserOut, UserRegister
 from visionguard_api.services.auth_service import auth_service
 
 router = APIRouter()

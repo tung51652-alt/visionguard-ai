@@ -36,6 +36,7 @@ def get_zone(
     zone = zone_service.get_zone_by_id(db, zone_id)
     if zone is None:
         from fastapi import HTTPException
+
         raise HTTPException(status_code=404, detail="Zone not found")
     return zone
 

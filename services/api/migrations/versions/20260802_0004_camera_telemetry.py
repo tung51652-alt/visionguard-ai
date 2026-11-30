@@ -4,9 +4,8 @@ Revision ID: 20260802_0004
 Revises: 20260801_0003
 """
 
-from alembic import op
 import sqlalchemy as sa
-
+from alembic import op
 
 revision = "20260802_0004"
 down_revision = "20260801_0003"
@@ -17,9 +16,7 @@ depends_on = None
 def upgrade() -> None:
     op.add_column("cameras", sa.Column("processing_fps", sa.Float(), nullable=True))
     op.add_column("cameras", sa.Column("latency_ms", sa.Float(), nullable=True))
-    op.add_column(
-        "cameras", sa.Column("last_frame_at", sa.DateTime(timezone=True), nullable=True)
-    )
+    op.add_column("cameras", sa.Column("last_frame_at", sa.DateTime(timezone=True), nullable=True))
 
 
 def downgrade() -> None:

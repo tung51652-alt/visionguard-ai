@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import (
     BigInteger,
@@ -16,9 +16,7 @@ from visionguard_api.db.session import Base
 
 class EvidenceObject(Base):
     __tablename__ = "evidence_objects"
-    __table_args__ = (
-        UniqueConstraint("violation_id", "kind", name="uq_evidence_violation_kind"),
-    )
+    __table_args__ = (UniqueConstraint("violation_id", "kind", name="uq_evidence_violation_kind"),)
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     violation_id = Column(
@@ -33,13 +31,11 @@ class EvidenceObject(Base):
     failure_reason = Column(String(1000), nullable=True)
     upload_expires_at = Column(DateTime(timezone=True), nullable=True)
     uploaded_at = Column(DateTime(timezone=True), nullable=True)
-    created_at = Column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False
-    )
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC), nullable=False)
     updated_at = Column(
         DateTime(timezone=True),
-        default=lambda: datetime.now(timezone.utc),
-        onupdate=lambda: datetime.now(timezone.utc),
+        default=lambda: datetime.now(UTC),
+        onupdate=lambda: datetime.now(UTC),
         nullable=False,
     )
 

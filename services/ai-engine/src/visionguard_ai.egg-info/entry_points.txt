@@ -1,0 +1,2 @@
+[console_scripts]
+visionguard-ai = visionguard_ai.cli:main

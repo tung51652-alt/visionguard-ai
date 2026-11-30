@@ -1,11 +1,16 @@
 import time
 
+from visionguard_ai.delivery.event_bus import (
+    DeliveryError,
+    EventBus,
+    HttpEventTransport,
+    InProcessTransport,
+)
 from visionguard_ai.domain.events import (
     CameraStatus,
     CameraStatusEvent,
     FallDetectedEvent,
 )
-from visionguard_ai.delivery.event_bus import DeliveryError, EventBus, HttpEventTransport, InProcessTransport
 
 NOW = 1_700_000_000.0
 
@@ -30,9 +35,7 @@ class FakeSession:
 
 
 def fall_event():
-    return FallDetectedEvent(
-        camera_id=1, track_id="cam1-7", detected_at=NOW, confidence=0.91
-    )
+    return FallDetectedEvent(camera_id=1, track_id="cam1-7", detected_at=NOW, confidence=0.91)
 
 
 def test_http_transport_routes_and_authenticates_camera_status():
@@ -57,15 +60,11 @@ def test_http_transport_routes_and_authenticates_camera_status():
 
 def test_http_transport_retries_transient_but_not_validation_errors():
     retry_session = FakeSession([FakeResponse(503), FakeResponse(201)])
-    HttpEventTransport(
-        session=retry_session, retries=2, backoff_seconds=0
-    ).send(fall_event())
+    HttpEventTransport(session=retry_session, retries=2, backoff_seconds=0).send(fall_event())
     assert len(retry_session.calls) == 2
 
     permanent_session = FakeSession([FakeResponse(422, "invalid contract")])
-    transport = HttpEventTransport(
-        session=permanent_session, retries=2, backoff_seconds=0
-    )
+    transport = HttpEventTransport(session=permanent_session, retries=2, backoff_seconds=0)
     try:
         transport.send(fall_event())
         raise AssertionError("HTTP 422 must fail without retry")

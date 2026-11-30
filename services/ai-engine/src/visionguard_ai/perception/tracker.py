@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 import numpy as np
 
@@ -31,13 +30,16 @@ def _iou(one: np.ndarray, many: np.ndarray) -> np.ndarray:
 class BotSortAdapter:
     """Map BoxMOT tracks back to the Pose detection/keypoint that produced them."""
 
-    def __init__(self, frame_rate: int = 25, tracker: Optional[object] = None) -> None:
+    def __init__(self, frame_rate: int = 25, tracker: object | None = None) -> None:
         if tracker is None:
             from boxmot.trackers.bbox.botsort import BotSort
+
             tracker = BotSort(with_reid=False, use_cmc=False, frame_rate=frame_rate)
         self._tracker = tracker
 
-    def update(self, detections: np.ndarray, keypoints: np.ndarray, frame_bgr: np.ndarray) -> list[TrackerMatch]:
+    def update(
+        self, detections: np.ndarray, keypoints: np.ndarray, frame_bgr: np.ndarray
+    ) -> list[TrackerMatch]:
         """Return tracker matches; prefer BoxMOT det_index, fall back to IoU mapping."""
         detections = np.asarray(detections, dtype=np.float32).reshape(-1, 6)
         keypoints = np.asarray(keypoints, dtype=np.float32).reshape(-1, 17, 3)
@@ -54,13 +56,15 @@ class BotSortAdapter:
                 continue
             used_indices.add(det_index)
             score = float(detections[det_index, 4])
-            matches.append(TrackerMatch(
-                native_track_id=int(row[4]),
-                bbox_xyxy=bbox,
-                score=score,
-                detection_index=det_index,
-                keypoints=keypoints[det_index],
-            ))
+            matches.append(
+                TrackerMatch(
+                    native_track_id=int(row[4]),
+                    bbox_xyxy=bbox,
+                    score=score,
+                    detection_index=det_index,
+                    keypoints=keypoints[det_index],
+                )
+            )
         return matches
 
     @staticmethod
@@ -69,7 +73,7 @@ class BotSortAdapter:
         bbox: np.ndarray,
         detections: np.ndarray,
         used_indices: set[int],
-    ) -> Optional[int]:
+    ) -> int | None:
         if len(row) >= 8:
             candidate = int(row[7])
             if 0 <= candidate < len(detections) and candidate not in used_indices:

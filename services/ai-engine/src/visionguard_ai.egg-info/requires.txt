@@ -1,0 +1,12 @@
+pydantic-settings<3,>=2.5
+opencv-python>=4.9.0.80
+numpy>=1.24.0
+tritonclient[grpc]>=2.40.0
+boxmot>=19.0.0
+requests>=2.31
+imageio-ffmpeg<1,>=0.5
+
+[dev]
+pytest<9,>=8
+ruff==0.17.6
+mypy<2,>=1

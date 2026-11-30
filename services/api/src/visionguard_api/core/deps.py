@@ -1,10 +1,11 @@
-from typing import Generator
+from collections.abc import Generator
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
-from visionguard_api.db.session import SessionLocal
 from visionguard_api.core.security import decode_token
+from visionguard_api.db.session import SessionLocal
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 

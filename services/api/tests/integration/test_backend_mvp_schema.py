@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from fastapi import HTTPException
@@ -168,7 +168,7 @@ def test_camera_status_updates_last_seen_and_config_state(db_session):
         db_session,
         CameraCreate(camera_key="cam-status", name="Status camera", source="2"),
     )
-    observed_at = datetime.now(timezone.utc)
+    observed_at = datetime.now(UTC)
     system_event_service.ingest_camera_status(
         db_session,
         CameraStatusRequest(
@@ -184,7 +184,7 @@ def test_camera_status_updates_last_seen_and_config_state(db_session):
     assert camera.status == "ONLINE"
     assert camera.config_status == "PENDING"
     assert camera.last_seen_at is not None
-    assert camera.last_seen_at.replace(tzinfo=timezone.utc) == observed_at
+    assert camera.last_seen_at.replace(tzinfo=UTC) == observed_at
 
 
 def test_runtime_config_includes_active_zones_and_acknowledges_revision(db_session):
@@ -225,9 +225,7 @@ def test_runtime_config_rejects_stale_ack(db_session):
         db_session,
         CameraCreate(camera_key="stale-ack", name="Stale", source="0"),
     )
-    camera_service.update_camera(
-        db_session, camera.id, CameraUpdate(ppe_enabled=True)
-    )
+    camera_service.update_camera(db_session, camera.id, CameraUpdate(ppe_enabled=True))
     with pytest.raises(HTTPException) as exc_info:
         camera_service.acknowledge_runtime_config(
             db_session,

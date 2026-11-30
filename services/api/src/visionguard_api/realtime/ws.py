@@ -1,12 +1,14 @@
 """In-process WebSocket fan-out for committed Layer 4 events."""
-from datetime import datetime, timezone
+
+from datetime import UTC, datetime
 from uuid import uuid4
+
 from fastapi import WebSocket, WebSocketDisconnect
 
 from visionguard_api.core.security import decode_token
 from visionguard_api.db.session import SessionLocal
-from visionguard_api.models.user import User
 from visionguard_api.models.camera import Camera
+from visionguard_api.models.user import User
 
 
 class ConnectionManager:
@@ -26,7 +28,7 @@ class ConnectionManager:
         envelope = {
             "message_id": str(uuid4()),
             "event_category": category,
-            "occurred_at": datetime.now(timezone.utc).isoformat(),
+            "occurred_at": datetime.now(UTC).isoformat(),
             "data": message,
         }
         dead: list[WebSocket] = []
@@ -78,8 +80,7 @@ camera_frames_manager = CameraFrameConnectionManager()
 
 def authenticated_user_id(websocket: WebSocket) -> int | None:
     protocols = [
-        item.strip()
-        for item in websocket.headers.get("sec-websocket-protocol", "").split(",")
+        item.strip() for item in websocket.headers.get("sec-websocket-protocol", "").split(",")
     ]
     token = protocols[1] if len(protocols) == 2 and protocols[0] == "bearer" else None
     payload = decode_token(token) if token else None
@@ -106,14 +107,14 @@ async def alerts_endpoint(websocket: WebSocket) -> None:
         alerts_manager.disconnect(websocket)
 
 
-async def camera_frames_endpoint(
-    websocket: WebSocket, camera_id: int, overlay: bool
-) -> None:
+async def camera_frames_endpoint(websocket: WebSocket, camera_id: int, overlay: bool) -> None:
     if authenticated_user_id(websocket) is None:
         await websocket.close(code=4401, reason="Authentication required")
         return
     with SessionLocal() as db:
-        camera = db.query(Camera).filter(Camera.id == camera_id, Camera.deleted_at.is_(None)).first()
+        camera = (
+            db.query(Camera).filter(Camera.id == camera_id, Camera.deleted_at.is_(None)).first()
+        )
     if camera is None:
         await websocket.close(code=4404, reason="Camera not found")
         return

@@ -1,0 +1,16 @@
+Metadata-Version: 2.4
+Name: visionguard-ai
+Version: 0.1.0
+Summary: VisionGuard camera ingest, tracking, and safety analytics
+Requires-Python: >=3.12
+Requires-Dist: pydantic-settings<3,>=2.5
+Requires-Dist: opencv-python>=4.9.0.80
+Requires-Dist: numpy>=1.24.0
+Requires-Dist: tritonclient[grpc]>=2.40.0
+Requires-Dist: boxmot>=19.0.0
+Requires-Dist: requests>=2.31
+Requires-Dist: imageio-ffmpeg<1,>=0.5
+Provides-Extra: dev
+Requires-Dist: pytest<9,>=8; extra == "dev"
+Requires-Dist: ruff==0.17.6; extra == "dev"
+Requires-Dist: mypy<2,>=1; extra == "dev"

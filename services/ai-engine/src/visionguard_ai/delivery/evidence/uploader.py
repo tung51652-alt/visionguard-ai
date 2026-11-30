@@ -1,4 +1,5 @@
 """Durable evidence spool and direct-to-object-storage upload."""
+
 from __future__ import annotations
 
 import json
@@ -9,7 +10,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-log = logging.getLogger(__name__)
+logger = logging.getLogger(__name__)
 
 
 class _PermanentRequestError(RuntimeError):
@@ -39,6 +40,7 @@ class EvidenceUploader:
         service_token: str,
         spool_dir: Path,
         *,
+        camera_id: int | None = None,
         session=None,
         request_timeout: float = 10.0,
         upload_timeout: float = 90.0,
@@ -47,6 +49,7 @@ class EvidenceUploader:
     ) -> None:
         self.internal_base = backend_event_url.rsplit("/", 1)[0]
         self.service_token = service_token
+        self.camera_id = camera_id
         self.spool_dir = Path(spool_dir)
         self.spool_dir.mkdir(parents=True, exist_ok=True)
         self._session = session
@@ -58,9 +61,7 @@ class EvidenceUploader:
         self.failed_count = 0
         self._jobs: queue.Queue[EvidenceJob] = queue.Queue()
         self._stop = threading.Event()
-        self._thread = threading.Thread(
-            target=self._run, name="evidence-uploader", daemon=True
-        )
+        self._thread = threading.Thread(target=self._run, name="evidence-uploader", daemon=True)
         self._load_manifests()
         self._thread.start()
 
@@ -100,7 +101,11 @@ class EvidenceUploader:
                 if files and all(item.path.is_file() for item in files):
                     self._jobs.put(EvidenceJob(payload["event_id"], files, manifest))
             except Exception:
-                log.exception("Invalid evidence manifest retained at %s", manifest)
+                logger.exception(
+                    "camera_id=%s Invalid evidence manifest retained at %s",
+                    self.camera_id,
+                    manifest,
+                )
 
     def _run(self) -> None:
         while not self._stop.is_set() or not self._jobs.empty():
@@ -116,7 +121,9 @@ class EvidenceUploader:
                     self.failed_count += 1
             except Exception:
                 self.failed_count += 1
-                log.exception("Evidence upload failed for event %s", job.event_id)
+                logger.exception(
+                    "camera_id=%s Evidence upload failed for event %s", self.camera_id, job.event_id
+                )
             finally:
                 self._jobs.task_done()
 
@@ -160,9 +167,7 @@ class EvidenceUploader:
                         "etag": etag,
                     }
                 )
-            complete_url = (
-                f"{self.internal_base}/events/{job.event_id}/evidence/complete"
-            )
+            complete_url = f"{self.internal_base}/events/{job.event_id}/evidence/complete"
             self._request_json(
                 "post",
                 complete_url,
@@ -187,8 +192,14 @@ class EvidenceUploader:
                     retry_statuses={408, 425, 429},
                 )
             except Exception:
-                log.exception("Could not report evidence failure for %s", job.event_id)
-            log.error("Evidence files retained for retry: %s", job.event_id)
+                logger.exception(
+                    "camera_id=%s Could not report evidence failure for %s",
+                    self.camera_id,
+                    job.event_id,
+                )
+            logger.error(
+                "camera_id=%s Evidence files retained for retry: %s", self.camera_id, job.event_id
+            )
             return False
 
     def _request_json(self, method: str, url: str, *, retry_statuses: set[int], **kwargs):
@@ -196,9 +207,7 @@ class EvidenceUploader:
         last_error: Exception | None = None
         for attempt in range(self.retries + 1):
             try:
-                response = getattr(session, method)(
-                    url, timeout=self.request_timeout, **kwargs
-                )
+                response = getattr(session, method)(url, timeout=self.request_timeout, **kwargs)
                 if 200 <= response.status_code < 300:
                     return response.json()
                 if response.status_code == 409 and "already uploaded" in response.text.lower():
@@ -235,7 +244,8 @@ class EvidenceUploader:
                 if 200 <= response.status_code < 300:
                     return response.headers.get("ETag")
                 last_error = RuntimeError(
-                    f"object storage PUT returned HTTP {response.status_code}: {response.text[:500]}"
+                    f"object storage PUT returned HTTP {response.status_code}: "
+                    f"{response.text[:500]}"
                 )
                 if response.status_code < 500 and response.status_code not in {408, 425, 429}:
                     break

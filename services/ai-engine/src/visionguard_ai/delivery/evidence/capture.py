@@ -1,4 +1,5 @@
 """Asynchronous frame sampling and event-specific evidence capture."""
+
 from __future__ import annotations
 
 import logging
@@ -6,9 +7,9 @@ import queue
 import threading
 import time
 from collections import deque
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 import cv2
 import numpy as np
@@ -17,7 +18,7 @@ from visionguard_ai.delivery.evidence.encoder import draw_event, encode_fall_cli
 from visionguard_ai.delivery.evidence.uploader import EvidenceFile, EvidenceJob
 from visionguard_ai.domain.events import FallDetectedEvent, SafetyEvent, TrackedFrame
 
-log = logging.getLogger(__name__)
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -126,7 +127,11 @@ class EvidenceCapture:
             try:
                 self._finalize_fall(pending)
             except Exception:
-                log.exception("Could not finalize fall evidence %s", pending.event.event_id)
+                logger.exception(
+                    "camera_id=%s Could not finalize fall evidence %s",
+                    pending.event.camera_id,
+                    pending.event.event_id,
+                )
 
     def _reset_at_boundary(self) -> None:
         self._reset.clear()
@@ -135,8 +140,9 @@ class EvidenceCapture:
             try:
                 self._finalize_fall(pending)
             except Exception:
-                log.exception(
-                    "Could not finalize fall evidence at video loop %s",
+                logger.exception(
+                    "camera_id=%s Could not finalize fall evidence %s at video loop",
+                    pending.event.camera_id,
                     pending.event.event_id,
                 )
         self._ring.clear()
@@ -158,7 +164,11 @@ class EvidenceCapture:
             try:
                 self._handle_event(event)
             except Exception:
-                log.exception("Could not capture evidence for event %s", event.event_id)
+                logger.exception(
+                    "camera_id=%s Could not capture evidence for event %s",
+                    event.camera_id,
+                    event.event_id,
+                )
             finally:
                 self._events.task_done()
 
@@ -210,9 +220,7 @@ class EvidenceCapture:
     def _annotated_jpeg(self, sample: _FrameSample, event: SafetyEvent) -> bytes:
         frame = cv2.imdecode(np.frombuffer(sample.jpeg, dtype=np.uint8), cv2.IMREAD_COLOR)
         draw_event(frame, sample.bboxes.get(event.track_id), event)
-        ok, encoded = cv2.imencode(
-            ".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, self.jpeg_quality]
-        )
+        ok, encoded = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, self.jpeg_quality])
         if not ok:
             raise RuntimeError("could not encode annotated evidence image")
         return encoded.tobytes()
@@ -235,7 +243,9 @@ class EvidenceCapture:
 
     def close(self, timeout: float = 10.0) -> None:
         deadline = time.monotonic() + timeout
-        while (self._frames.unfinished_tasks or self._events.unfinished_tasks) and time.monotonic() < deadline:
+        while (
+            self._frames.unfinished_tasks or self._events.unfinished_tasks
+        ) and time.monotonic() < deadline:
             time.sleep(0.05)
         self._stop.set()
         self._thread.join(timeout=max(1.0, timeout))
