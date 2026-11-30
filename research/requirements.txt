@@ -1,0 +1,8 @@
+ultralytics>=8.2.0
+torch>=2.2.0
+torchvision>=0.17.0
+tensorflow-cpu>=2.16
+tf2onnx>=1.16
+onnx>=1.16
+onnxruntime>=1.17
+pillow>=10.2.0

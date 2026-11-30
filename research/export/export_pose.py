@@ -2,15 +2,15 @@
 Export YOLO11n-pose to ONNX for Triton with a uint8 input baked into the graph.
 
 Why uint8-in-graph: the preprocessed pose tensor is the heaviest thing crossing
-gRPC (see docs/PRODUCT_PIPELINE.md, Serving section). Sending uint8 (1 byte/value)
+gRPC (see docs/architecture.md). Sending uint8 (1 byte/value)
 instead of float32 (4 bytes) cuts the payload 4x. The `Cast -> Div(255)` that
 would run on the CPU is moved into the graph, so the GPU does it and the wire
 carries raw bytes. Camera frames are already uint8, so this is numerically exact.
 
 Usage:
-    python3 export_scripts/export_pose.py [path/to/yolo11n-pose.pt]
+    python3 research/export/export_pose.py [path/to/yolo11n-pose.pt]
 
-Produces triton_model_repo/yolo_pose/1/model.onnx with:
+Produces models/triton/yolo_pose/1/model.onnx with:
     input  images_u8 : uint8  [N, 3, 640, 640]   (letterboxed frame, RGB, CHW)
     output output0   : float32 [N, 56, 8400]     (x,y,w,h,conf + 17*(x,y,v))
 """
@@ -20,9 +20,9 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PT = Path('/home/khanhnq/test_cam/yolo11n-pose.pt')
-ONNX_OUT = ROOT / 'triton_model_repo/yolo_pose/1/model.onnx'
+ONNX_OUT = ROOT / 'models/triton/yolo_pose/1/model.onnx'
 IMGSZ = 640
 
 
@@ -98,7 +98,7 @@ def main():
         raise SystemExit(f'Không tìm thấy weights: {pt_path}')
     print(f'Exporting {pt_path} → ONNX (FP32)…')
     fp32 = export_fp32(pt_path)
-    print(f'Bọc uint8 input vào graph…')
+    print('Bọc uint8 input vào graph…')
     add_uint8_input(fp32, ONNX_OUT)
     verify(pt_path, ONNX_OUT)
     # keep a copy of the .pt in repo weights for reproducibility

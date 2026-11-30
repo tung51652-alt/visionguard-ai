@@ -1,3 +1,5 @@
+name: visionguard
+
 services:
   postgres:
     image: postgres:16
@@ -23,10 +25,10 @@ services:
     ports:
       - "127.0.0.1:${ADMINER_PORT:-8081}:8080"
 
-  backend:
+  api:
     build:
-      context: .
-      dockerfile: backend/Dockerfile
+      context: ..
+      dockerfile: services/api/Dockerfile
     environment:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-industrial_safety_dev}@postgres:5432/${POSTGRES_DB:-industrial_safety}
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-local-ai-service-token-change-me}
@@ -51,33 +53,15 @@ services:
       timeout: 3s
       retries: 20
 
-  frontend:
+  web:
     build:
-      context: .
-      dockerfile: frontend/Dockerfile
+      context: ..
+      dockerfile: services/web/Dockerfile
     depends_on:
-      backend:
+      api:
         condition: service_healthy
     ports:
       - "127.0.0.1:${FRONTEND_PORT:-3000}:80"
-
-  triton-server:
-    image: nvcr.io/nvidia/tritonserver:24.01-py3
-    ports:
-      - "8000:8000" # http
-      - "8001:8001" # grpc
-      - "8002:8002" # metrics
-    volumes:
-      - ./triton_model_repo:/models
-    command: ["tritonserver", "--model-repository=/models"]
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
-    shm_size: 2gb
 
 volumes:
   industrial_safety_postgres_data:

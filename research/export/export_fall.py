@@ -3,7 +3,7 @@ Convert the fall-detection Keras model to ONNX for Triton (onnxruntime backend),
 then verify numerical parity between Keras and ONNX outputs.
 
 Usage:
-    python3 export_scripts/export_fall.py
+    python3 research/export/export_fall.py
 
 Requires: tensorflow-cpu, tf2onnx, onnx, onnxruntime (CPU is fine — conversion only).
 The deploy gate: max |keras - onnx| over 50 random inputs must be < 1e-4.
@@ -18,9 +18,9 @@ os.environ['CUDA_VISIBLE_DEVICES'] = '-1'  # conversion never needs the GPU
 import numpy as np
 import tensorflow as tf
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 KERAS_PATH = ROOT / 'weights/fall_model/best_fall_model.keras'
-ONNX_PATH = ROOT / 'triton_model_repo/fall_model/1/model.onnx'
+ONNX_PATH = ROOT / 'models/triton/fall_model/1/model.onnx'
 MAX_FRAMES, NUM_FEATURES = 60, 85
 TOLERANCE = 1e-4
 
@@ -55,7 +55,7 @@ def convert(model):
     except Exception as exc:
         # Keras 3 models sometimes reject from_keras; go through SavedModel.
         print(f'from_keras failed ({exc!r}) — falling back to SavedModel export')
-        saved = ROOT / 'export_scripts/_fall_savedmodel'
+        saved = ROOT / 'research/export/_fall_savedmodel'
         model.export(str(saved))
         rc = os.system(
             f'{sys.executable} -m tf2onnx.convert --saved-model "{saved}" '
