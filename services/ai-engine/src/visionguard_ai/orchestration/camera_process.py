@@ -14,7 +14,6 @@ from visionguard_ai.analytics.runtime import CameraLayer2Config, Layer2Runtime, 
 from visionguard_ai.delivery.api_client import RuntimeConfigClient
 from visionguard_ai.delivery.event_bus import EventBus, HttpEventTransport
 from visionguard_ai.delivery.evidence import EvidenceCapture, EvidenceUploader
-from visionguard_ai.delivery.evidence.local import LocalEvidenceSink
 from visionguard_ai.domain.events import CameraStatus, CameraStatusEvent
 from visionguard_ai.inference import create_inference
 from visionguard_ai.ingest.camera import CameraConfig, CameraIngest
@@ -50,7 +49,6 @@ class DemoOptions:
     fall_threshold: float | None = None
     log_level: str = "INFO"
     inference_backend: InferenceBackend = "triton"
-    evidence_local_only: bool = False
 
 
 def draw_overlay(
@@ -82,25 +80,19 @@ def run_camera_process(
     evidence_uploader = None
     evidence_capture = None
     if options.evidence_enabled:
+        if options.backend_event_url is None or not options.ai_service_token:
+            raise RuntimeError("Evidence upload requires backend URL and AI service token")
         camera_spool = Path(options.evidence_spool_dir)
-        evidence_sink: LocalEvidenceSink | EvidenceUploader
-        if options.evidence_local_only:
-            camera_spool /= "local"
-            evidence_sink = LocalEvidenceSink(camera_spool / config.camera_key)
-        else:
-            if options.backend_event_url is None or not options.ai_service_token:
-                raise RuntimeError("Evidence upload requires backend URL and AI service token")
-            evidence_uploader = EvidenceUploader(
-                options.backend_event_url,
-                options.ai_service_token,
-                camera_spool / config.camera_key,
-                camera_id=config.camera_id,
-            )
-            evidence_sink = evidence_uploader
+        evidence_uploader = EvidenceUploader(
+            options.backend_event_url,
+            options.ai_service_token,
+            camera_spool / config.camera_key,
+            camera_id=config.camera_id,
+        )
         evidence_capture = EvidenceCapture(
             config.camera_key,
             camera_spool,
-            evidence_sink.submit,
+            evidence_uploader.submit,
             sample_fps=options.evidence_sample_fps,
             pre_seconds=options.evidence_pre_seconds,
             post_seconds=options.evidence_post_seconds,

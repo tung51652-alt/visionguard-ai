@@ -1,4 +1,5 @@
-from typing import ClassVar
+from pathlib import Path
+from typing import ClassVar, Literal
 
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -23,6 +24,10 @@ class Settings(BaseSettings):
     DATABASE_URL: str = (
         "postgresql+psycopg2://postgres:industrial_safety_dev@localhost:5432/industrial_safety"
     )
+
+    EVIDENCE_STORAGE: Literal["", "azure", "local"] = ""
+    EVIDENCE_LOCAL_DIR: Path = Path("/var/lib/visionguard/evidence")
+    EVIDENCE_LOCAL_UPLOAD_BASE_URL: str = "http://localhost:8080"
 
     AZURE_STORAGE_CONNECTION_STRING: str = ""
     AZURE_STORAGE_CONTAINER: str = "industrial-safety-evidence"

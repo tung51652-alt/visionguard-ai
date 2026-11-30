@@ -6,7 +6,7 @@ producing exactly what the training notebook produced. Run directly:
 """
 
 import sys
-from pathlib import Path
+from importlib.resources import files
 
 import numpy as np
 
@@ -25,9 +25,7 @@ from visionguard_ai.analytics.fall.preprocessing import (
 from visionguard_ai.analytics.fall.state_machine import FallDecision, FallProcessor
 from visionguard_ai.domain.events import FallTask
 
-CONFIG_PATH = (
-    Path(__file__).resolve().parents[2] / "src/visionguard_ai/analytics/fall/inference_config.json"
-)
+CONFIG_PATH = files("visionguard_ai.analytics.fall") / "inference_config.json"
 MIN_CONF = 0.2
 
 

@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from visionguard_api.integrations.local_file import MAX_UPLOAD_BYTES, LocalFileStorage
 from visionguard_api.models.evidence import EvidenceObject
 from visionguard_api.models.violation import Violation
 from visionguard_api.schemas.evidence import (
@@ -69,6 +71,10 @@ class EvidenceService:
     ) -> EvidencePresignResponse:
         violation = self._get_violation(db, event_id, lock=True)
         self._validate_expected_kinds(violation, request)
+        if storage_service.uses_local_storage() and any(
+            spec.size_bytes > MAX_UPLOAD_BYTES for spec in request.objects
+        ):
+            raise HTTPException(status_code=413, detail="Evidence exceeds the 50 MiB upload limit")
         existing_by_kind = {item.kind: item for item in violation.evidence_objects}
         if any(item.status == "READY" for item in existing_by_kind.values()):
             raise HTTPException(status_code=409, detail="Evidence is already uploaded")
@@ -113,6 +119,28 @@ class EvidenceService:
         violation.evidence_status = "PROCESSING"
         db.commit()
         return EvidencePresignResponse(event_id=event_id, uploads=outputs)
+
+    @staticmethod
+    def publish_local_upload(
+        db: Session, storage: LocalFileStorage, key: str, temporary_path: Path, size: int
+    ) -> None:
+        # Serialize publication with completion and retention for the same violation.
+        with db.begin():
+            violation = (
+                db.query(Violation)
+                .join(EvidenceObject)
+                .filter(EvidenceObject.object_key == key)
+                .with_for_update(of=Violation)
+                .first()
+            )
+            if violation is None:
+                raise HTTPException(status_code=404, detail="Evidence upload lease not found")
+            evidence = next(item for item in violation.evidence_objects if item.object_key == key)
+            if evidence.status != "PROCESSING":
+                raise HTTPException(status_code=409, detail="Evidence upload lease is closed")
+            if evidence.size_bytes != size:
+                raise HTTPException(status_code=409, detail="Uploaded evidence size changed")
+            storage.publish(key, temporary_path)
 
     def complete_uploads(
         self, db: Session, event_id: UUID, request: EvidenceCompleteRequest

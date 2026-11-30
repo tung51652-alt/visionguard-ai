@@ -21,7 +21,7 @@ def list_cameras(
     db: Session = Depends(get_db),
     _current_user: User = Depends(get_current_user),
 ):
-    """Lấy danh sách tất cả các camera đang hoạt động."""
+    """List all active cameras."""
     return camera_service.get_all_cameras(db)
 
 
@@ -31,7 +31,7 @@ def create_camera(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Thêm camera / luồng video mới vào hệ thống."""
+    """Add a camera or video source."""
     return camera_service.create_camera(db, camera_in)
 
 
@@ -41,7 +41,7 @@ def get_camera(
     db: Session = Depends(get_db),
     _current_user: User = Depends(get_current_user),
 ):
-    """Xem thông tin chi tiết của 1 camera."""
+    """Get camera details."""
     camera = camera_service.get_camera_by_id(db, camera_id)
     if not camera:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Camera not found")
@@ -56,7 +56,7 @@ def update_camera(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Cập nhật thông tin camera."""
+    """Update camera details."""
     return camera_service.update_camera(db, camera_id, camera_in)
 
 
@@ -107,6 +107,6 @@ def get_latest_camera_frame(
 def delete_camera(
     camera_id: int, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
-    """Xóa camera khỏi hệ thống (soft delete)."""
+    """Soft-delete a camera."""
     camera_service.delete_camera(db, camera_id)
     return {"status": "success", "message": f"Camera {camera_id} deleted successfully"}

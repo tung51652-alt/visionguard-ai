@@ -43,14 +43,10 @@ to choose different credentials. The API requires a Gmail address and
 seeds only a missing account. Existing accounts retain their passwords.
 The base deployment leaves demo seeding disabled.
 
-The engine keeps up to 24 completed evidence files per camera in its
-container. To copy the JPEGs and any completed fall clip, run the following
-before stopping the demo. Web evidence links require uploaded Azure objects.
-
-```sh
-docker compose -f deploy/compose.yml -f deploy/compose.demo.yml -p visionguard-demo \
-  cp ai-engine:/var/lib/visionguard/evidence_spool/local/demo-factory ./demo-evidence
-```
+Open **Violations** and select **View** once evidence is ready. Zone and PPE
+alerts include a JPEG, and a detected fall includes a JPEG and a seekable MP4.
+The API stores these files in the demo's `demo_evidence` named volume.
+The volume persists across `make demo-down` and subsequent demo runs.
 
 Use `make demo-down` to stop the stack and `make build-ai` to build only the
 CPU engine image. [Demo design](adr/0006-simulated-demo-mode.md)
@@ -106,11 +102,24 @@ directly to Azure, so both the host engine and API need access to the storage
 endpoint. Events and previews can run with the default evidence setting of
 `false`.
 
+For local evidence, set `EVIDENCE_STORAGE=local`. Give the API a writable,
+persistent directory at `EVIDENCE_LOCAL_DIR` (default
+`/var/lib/visionguard/evidence`). Set `EVIDENCE_LOCAL_UPLOAD_BASE_URL` to
+the API origin reachable by the engine. It defaults to `http://localhost:8080`
+for a host engine and is `http://api:8080` in the demo. The API signs
+local links with `JWT_SECRET`. Nginx proxies relative download links from
+the dashboard and passes MP4 byte-range requests. The maximum local object
+size is 50 MiB.
+
+Set `EVIDENCE_STORAGE=azure` to select Azure explicitly. Leaving it unset
+uses Azure when configured and leaves evidence storage unavailable when
+Azure credentials are absent.
+
 Replace local JWT and service token secrets for shared deployments. Keep
 `.env`, storage credentials and camera source credentials out of Git.
 The default retention policy removes violations older than three days and
 prunes to the newest 500 when the remaining count reaches 1,000. The worker
-runs hourly by default.
+runs hourly by default and deletes evidence from the active storage backend.
 
 ## Troubleshooting
 
@@ -120,7 +129,7 @@ runs hourly by default.
   runtime-config poll and acknowledgment logs.
 - If inference fails, confirm that Triton loaded all models and that the
   engine can reach its gRPC port.
-- If evidence is unavailable, check the Azure configuration, the API's
-  evidence status and the local spool. Only ready objects receive read URLs.
+- If evidence is unavailable, check the API's storage settings, the evidence
+  status and the engine spool. Only ready objects receive read URLs.
 
 Use `make down` to stop the Compose stack.

@@ -25,9 +25,9 @@ export default function MainLayout() {
   const receiveNotification = useCallback((message?: unknown) => {
     if (!message) return;
     const envelope = message as { event_category?: string };
-    const title = envelope.event_category === 'CAMERA_STATUS' ? 'Trạng thái camera thay đổi' : envelope.event_category === 'CONFIG_STATUS' ? 'Cấu hình runtime đã cập nhật' : 'Có cảnh báo an toàn mới';
+    const title = envelope.event_category === 'CAMERA_STATUS' ? 'Camera status changed' : envelope.event_category === 'CONFIG_STATUS' ? 'Camera configuration updated' : 'New safety alert';
     const type: NotificationItem['type'] = envelope.event_category === 'SAFETY_EVENT' ? 'danger' : 'info';
-    setNotifications(items => [{id: crypto.randomUUID(), type, title, message: 'Dashboard đã đồng bộ dữ liệu mới từ backend.', time: new Date().toLocaleTimeString('vi-VN'), read: false}, ...items].slice(0, 20));
+    setNotifications(items => [{id: crypto.randomUUID(), type, title, message: 'The dashboard has refreshed.', time: new Date().toLocaleTimeString('en-GB'), read: false}, ...items].slice(0, 20));
   }, []);
   useAlertsRealtime(receiveNotification);
 
@@ -83,7 +83,7 @@ export default function MainLayout() {
           <button 
             className={styles.iconBtn} 
             onClick={toggleTheme} 
-            title={theme === 'light' ? 'Chuyển sang chế độ tối' : 'Chuyển sang chế độ sáng'}
+            title={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
             aria-label="Toggle Theme"
           >
             <span className="material-symbols-outlined">
@@ -107,19 +107,19 @@ export default function MainLayout() {
             {notificationsOpen && (
               <div className={styles.notificationDropdown}>
                 <div className={styles.dropdownHeader}>
-                  <h3>Thông báo quan trọng</h3>
+                  <h3>Notifications</h3>
                   {notifications.some(n => !n.read) && (
                     <button 
                       className={styles.markReadBtn}
                       onClick={() => setNotifications(notifications.map(n => ({ ...n, read: true })))}
                     >
-                      Đánh dấu đã đọc
+                      Mark all as read
                     </button>
                   )}
                 </div>
                 <div className={styles.dropdownList}>
                   {notifications.length === 0 ? (
-                    <div className={styles.emptyState}>Không có thông báo nào</div>
+                    <div className={styles.emptyState}>No notifications yet</div>
                   ) : (
                     notifications.map(n => (
                       <div 
@@ -211,7 +211,7 @@ export default function MainLayout() {
           </NavLink>
           <Link to="/login" className={styles.sidebarFooterItem} onClick={logout}>
             <span className="material-symbols-outlined">logout</span>
-            <span>Logout</span>
+            <span>Sign out</span>
           </Link>
         </div>
       </nav>

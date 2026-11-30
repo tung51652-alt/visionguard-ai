@@ -3,9 +3,14 @@ services:
     mem_limit: 384m
     environment:
       AZURE_STORAGE_CONNECTION_STRING: ""
+      EVIDENCE_STORAGE: local
+      EVIDENCE_LOCAL_DIR: /var/lib/visionguard/evidence
+      EVIDENCE_LOCAL_UPLOAD_BASE_URL: http://api:8080
       DEMO_SEED_USER: "true"
       DEMO_USER_EMAIL: ${DEMO_USER_EMAIL:-visionguard.demo@gmail.com}
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-visionguard-demo}
+    volumes:
+      - demo_evidence:/var/lib/visionguard/evidence
 
   ai-engine:
     build:
@@ -23,9 +28,11 @@ services:
       VG_DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-visionguard-demo}
       VG_LAYER2_MODELS: zone,fall,ppe
       VG_EVIDENCE_ENABLED: "true"
-      VG_EVIDENCE_LOCAL_ONLY: "true"
       OPENBLAS_NUM_THREADS: "1"
       OMP_NUM_THREADS: "1"
     depends_on:
       api:
         condition: service_healthy
+
+volumes:
+  demo_evidence:

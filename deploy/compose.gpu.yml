@@ -22,7 +22,9 @@ services:
     build:
       context: ../services/ai-engine
       args:
-        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu128}
+        # Inference runs in Triton, so the engine only needs CPU PyTorch for BoT-SORT.
+        # Set TORCH_INDEX_URL=https://download.pytorch.org/whl/cu128 for CUDA wheels.
+        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cpu}
     mem_limit: 1g
     cpus: 1.5
     init: true

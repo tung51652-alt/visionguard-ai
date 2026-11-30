@@ -19,7 +19,7 @@ export default function LoginPage() {
       await login(email, password);
       navigate('/');
     } catch (reason) {
-      setError(reason instanceof ApiError ? reason.message : 'Không thể kết nối máy chủ.');
+      setError(reason instanceof ApiError ? reason.message : 'Could not connect to the server.');
     } finally {
       setSubmitting(false);
     }
@@ -47,7 +47,7 @@ export default function LoginPage() {
               type="email"
               id="email"
               className="input-field"
-              placeholder="Nhập địa chỉ email"
+              placeholder="Enter your email address"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -57,14 +57,14 @@ export default function LoginPage() {
 
         {/* Password Field */}
         <div className="input-group">
-          <div className={styles.labelWrapper}><label className="input-label" htmlFor="password">Mật khẩu</label></div>
+          <div className={styles.labelWrapper}><label className="input-label" htmlFor="password">Password</label></div>
           <div className="input-wrapper">
             <span className="material-symbols-outlined input-icon">lock</span>
             <input
               type={showPassword ? 'text' : 'password'}
               id="password"
               className="input-field"
-              placeholder="Nhập mật khẩu"
+              placeholder="Enter your password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -85,16 +85,16 @@ export default function LoginPage() {
         {/* Submit Button */}
         {error && <p role="alert" style={{ color: 'var(--danger-color, #dc2626)', margin: 0 }}>{error}</p>}
         <button type="submit" disabled={submitting} className="btn btn-primary styles.submitBtn" style={{ width: '100%' }}>
-          {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
+          {submitting ? 'Signing in...' : 'Sign in'}
           <span className="material-symbols-outlined text-sm">arrow_forward</span>
         </button>
       </form>
 
       {/* Register Link */}
       <div className={styles.footer}>
-        Chưa có tài khoản? 
+        Need an account?{' '}
         <Link to="/register" className={styles.signupLink}>
-          Tạo tài khoản
+          Create account
         </Link>
       </div>
     </>

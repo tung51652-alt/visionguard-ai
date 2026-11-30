@@ -9,7 +9,7 @@ export default function ProtectedRoute() {
     if (!authToken.get()) { setAuthorized(false); return; }
     getMe().then(() => setAuthorized(true)).catch(() => setAuthorized(false));
   }, []);
-  if (authorized === null) return <div style={{padding:24}}>Đang xác thực...</div>;
+  if (authorized === null) return <div style={{padding:24}}>Checking your session...</div>;
   if (!authorized) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }

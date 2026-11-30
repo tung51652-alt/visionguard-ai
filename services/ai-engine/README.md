@@ -49,7 +49,8 @@ directory. `VG_TRITON_URL` defaults to `localhost:8001`. Set
 to enable publishing. The engine accepts that token name and supports
 `VG_AI_SERVICE_TOKEN` as an override. `VG_PREVIEW_FPS` sets the preview cap.
 `VG_EVIDENCE_ENABLED` and `VG_EVIDENCE_SPOOL_DIR` control optional evidence.
-Set `VG_EVIDENCE_LOCAL_ONLY=true` to capture evidence to a bounded local spool.
+The engine spools evidence locally until it uploads to the API-configured
+storage backend.
 CLI flags override settings. [Full settings example](../../.env.example)
 
 The older `BACKEND_EVENT_URL`, `RUNTIME_CONFIG_POLL_SECONDS`,

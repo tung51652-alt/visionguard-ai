@@ -43,12 +43,12 @@ export default function AIModelsPage() {
       accuracy: matched.accuracy
     });
     
-    alert(`Đang chuyển sang phiên bản model ${targetVersion}. Hệ thống sẽ khởi động lại luồng phân tích trong giây lát.`);
+    alert(`Switching to model version ${targetVersion}. Analysis will restart shortly.`);
   };
 
   const handleSaveConfig = (e: React.FormEvent) => {
     e.preventDefault();
-    alert(`Lưu tham số thành công: \n- Confidence: ${confidence} \n- IoU: ${iou} \n- Max Detections: ${maxDetections}`);
+    alert(`Model settings saved.\n- Confidence: ${confidence}\n- IoU: ${iou}\n- Max detections: ${maxDetections}`);
     setShowConfigModal(false);
   };
 
@@ -89,23 +89,23 @@ export default function AIModelsPage() {
               onClick={() => setShowConfigModal(true)}
             >
               <span className="material-symbols-outlined">tune</span>
-              Cấu hình tham số
+              Configure model
             </button>
           </div>
         </div>
       </div>
 
       {/* Model Version History */}
-      <h3 className={styles.sectionHeader}>Lịch sử phiên bản</h3>
+      <h3 className={styles.sectionHeader}>Version history</h3>
       <div className={styles.tableContainer}>
         <table className={styles.table}>
           <thead>
             <tr>
-              <th className={styles.th}>Phiên bản</th>
-              <th className={styles.th}>Ngày phát hành</th>
-              <th className={styles.th}>Độ chính xác (mAP)</th>
-              <th className={styles.th}>Trạng thái</th>
-              <th className={`${styles.th} ${styles.actionsCell}`}>Thao tác</th>
+              <th className={styles.th}>Version</th>
+              <th className={styles.th}>Release date</th>
+              <th className={styles.th}>Accuracy (mAP)</th>
+              <th className={styles.th}>Status</th>
+              <th className={`${styles.th} ${styles.actionsCell}`}>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -126,10 +126,10 @@ export default function AIModelsPage() {
                       style={{ height: '32px', fontSize: '12px', padding: '0 12px' }}
                       onClick={() => handleSwitchVersion(ver.version)}
                     >
-                      Kích hoạt bản này
+                      Activate this version
                     </button>
                   ) : (
-                    <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-success)' }}>Bản hiện tại</span>
+                    <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-success)' }}>Current version</span>
                   )}
                 </td>
               </tr>
@@ -146,7 +146,7 @@ export default function AIModelsPage() {
           zIndex: 100, backdropFilter: 'blur(4px)'
         }}>
           <div className="glass-panel" style={{ padding: '24px', width: '420px', backgroundColor: 'var(--surface-lowest)' }}>
-            <h3 style={{ marginBottom: '20px', fontSize: '18px', fontWeight: 600 }}>Cấu hình tham số YOLOv8</h3>
+            <h3 style={{ marginBottom: '20px', fontSize: '18px', fontWeight: 600 }}>YOLOv8 settings</h3>
             <form onSubmit={handleSaveConfig}>
               
               <div className="input-group" style={{ marginBottom: '16px' }}>
@@ -197,10 +197,10 @@ export default function AIModelsPage() {
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
                 <button type="button" className="btn btn-outline" style={{ height: '36px' }} onClick={() => setShowConfigModal(false)}>
-                  Đóng
+                  Close
                 </button>
                 <button type="submit" className="btn btn-primary" style={{ height: '36px' }}>
-                  Lưu thay đổi
+                  Save changes
                 </button>
               </div>
             </form>

@@ -49,7 +49,6 @@ class Settings(BaseSettings):
         default=False,
         validation_alias=AliasChoices("VG_EVIDENCE_ENABLED", "EVIDENCE_ENABLED"),
     )
-    evidence_local_only: bool = False
     evidence_spool_dir: str = Field(
         default="evidence_spool",
         validation_alias=AliasChoices("VG_EVIDENCE_SPOOL_DIR", "EVIDENCE_SPOOL_DIR"),

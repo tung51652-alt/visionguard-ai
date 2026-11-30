@@ -24,7 +24,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, { ...init, headers });
   if (response.status === 401) authToken.clear();
   if (!response.ok) {
-    let message = `Yêu cầu thất bại (${response.status})`;
+    let message = `Request failed (${response.status})`;
     try {
       const body = await response.json();
       message = typeof body.detail === 'string' ? body.detail : message;
@@ -41,6 +41,6 @@ export async function apiBlob(path: string): Promise<Blob> {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     cache: 'no-store',
   });
-  if (!response.ok) throw new ApiError(response.status, `Không thể tải hình camera (${response.status})`);
+  if (!response.ok) throw new ApiError(response.status, `Could not load the camera image (${response.status})`);
   return response.blob();
 }
