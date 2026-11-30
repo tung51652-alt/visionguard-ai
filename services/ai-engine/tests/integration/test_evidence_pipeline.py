@@ -1,19 +1,18 @@
 import subprocess
 import time
-from pathlib import Path
 
 import cv2
 import imageio_ffmpeg
 import numpy as np
 
-from ai_engine.contracts.event_schema import (
+from visionguard_ai.domain.events import (
     FallDetectedEvent,
     PPEViolationEvent,
     PpeViolationCode,
     TrackObservation,
     TrackedFrame,
 )
-from ai_engine.evidence import (
+from visionguard_ai.delivery.evidence import (
     EvidenceCapture,
     EvidenceFile,
     EvidenceJob,

@@ -3,18 +3,18 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from ai_engine.contracts.event_schema import (
+from visionguard_ai.domain.events import (
     CameraStatus,
     CameraStatusEvent,
     FallDetectedEvent,
 )
-from backend.core.deps import get_db
-from backend.db.base import Base
-from backend.main import app
-from backend.models.db.camera import Camera
-from backend.models.db.system_event import SystemEvent
-from backend.models.db.violation import Violation
-from backend.storage import UploadLease
+from visionguard_api.core.deps import get_db
+from visionguard_api.db.base import Base
+from visionguard_api.main import app
+from visionguard_api.models.camera import Camera
+from visionguard_api.models.system_event import SystemEvent
+from visionguard_api.models.violation import Violation
+from visionguard_api.integrations.azure_blob import UploadLease
 
 TOKEN = "local-ai-service-token-change-me"
 HEADERS = {"Authorization": f"Bearer {TOKEN}"}
@@ -143,7 +143,7 @@ def test_camera_status_has_separate_table_and_updates_current_status():
 
 
 def test_fall_evidence_presign_and_complete_lifecycle(monkeypatch):
-    from backend.services.storage_service import storage_service
+    from visionguard_api.services.storage_service import storage_service
 
     monkeypatch.setattr(
         storage_service,
@@ -221,8 +221,8 @@ def test_fall_evidence_presign_and_complete_lifecycle(monkeypatch):
 
 
 def test_ppe_evidence_rejects_video(monkeypatch):
-    from ai_engine.contracts.event_schema import PPEViolationEvent, PpeViolationCode
-    from backend.services.storage_service import storage_service
+    from visionguard_ai.domain.events import PPEViolationEvent, PpeViolationCode
+    from visionguard_api.services.storage_service import storage_service
 
     monkeypatch.setattr(
         storage_service,

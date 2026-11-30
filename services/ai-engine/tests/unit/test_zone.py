@@ -1,11 +1,6 @@
-import sys
-from pathlib import Path
-
 import numpy as np
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-
-from ai_engine.analytics.zone import ZoneChecker
+from visionguard_ai.analytics.zone import ZoneChecker
 
 
 def test_active_zone_is_cleared_when_track_leaves_polygon():

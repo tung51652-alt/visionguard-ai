@@ -1,6 +1,6 @@
 from urllib.parse import parse_qs, urlsplit
 
-from backend.storage import AzureBlobStorage
+from visionguard_api.integrations.azure_blob import AzureBlobStorage
 
 _CONNECTION_STRING = (
     "DefaultEndpointsProtocol=http;"

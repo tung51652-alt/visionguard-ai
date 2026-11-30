@@ -1,16 +1,13 @@
 """State-machine tests for compact asynchronous track overlays."""
-import sys
-from pathlib import Path
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
 
-from ai_engine.contracts.event_schema import (
+from visionguard_ai.domain.events import (
     FallDetectedEvent,
     FallSuspectedEvent,
     RestrictedZoneEvent,
 )
-from ai_engine.pipeline.layer2_runtime import LocalTrackUpdate
-from ai_engine.visualization.track_overlay import OverlayStateStore
+from visionguard_ai.analytics.runtime import LocalTrackUpdate
+from visionguard_ai.visualization.overlay import OverlayStateStore
 
 
 def update(branch, track_id="cam1-7", captured_at=1.0, **details):

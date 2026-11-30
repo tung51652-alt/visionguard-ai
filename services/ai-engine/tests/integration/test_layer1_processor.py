@@ -1,15 +1,10 @@
 """Unit tests for Layer 1 without a live camera, Triton or BoxMOT."""
 
-from pathlib import Path
-import sys
-
 import numpy as np
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-
-from ai_engine.contracts.event_schema import CapturedFrame
-from ai_engine.pipeline.layer1_processor import Layer1Processor
-from ai_engine.tracking.botsort_adapter import BotSortAdapter, TrackerMatch
+from visionguard_ai.domain.events import CapturedFrame
+from visionguard_ai.perception.processor import Layer1Processor
+from visionguard_ai.perception.tracker import BotSortAdapter, TrackerMatch
 
 
 class FakePose:

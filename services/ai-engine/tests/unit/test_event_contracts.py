@@ -1,7 +1,7 @@
 """Tests for the stable Layer 2 -> backend event contract."""
 from dataclasses import FrozenInstanceError
 
-from ai_engine.contracts.event_schema import (
+from visionguard_ai.domain.events import (
     CameraStatus,
     CameraStatusEvent,
     EvidenceStatus,

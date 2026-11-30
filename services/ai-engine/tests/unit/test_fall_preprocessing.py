@@ -1,25 +1,26 @@
 """
-Guard tests: the fall preprocessing in ai_engine.analytics.fall must keep
+Guard tests: the fall preprocessing in visionguard_ai.analytics.fall must keep
 producing exactly what the training notebook produced. Run directly:
 
-    python3 tests/test_fall_preprocessing.py
+    python3 services/ai-engine/tests/unit/test_fall_preprocessing.py
 """
 import sys
 from pathlib import Path
 
 import numpy as np
 
-sys.path.append(str(Path(__file__).resolve().parent.parent))
-
-from ai_engine.analytics.fall import (  # noqa: E402
-    KP, FallConfig, FallDecision, FallPreprocessor, FallProcessor,
-    HeuristicFallDetector,
-    TrackKeypointBuffer, add_motion_features, interpolate_missing,
-    normalize_pose_frame, resample_sequence, resample_sequence_at_timestamps,
+from visionguard_ai.analytics.fall.classifier import HeuristicFallDetector
+from visionguard_ai.analytics.fall.preprocessing import (
+    KP, FallConfig, FallPreprocessor, TrackKeypointBuffer, add_motion_features,
+    interpolate_missing, normalize_pose_frame, resample_sequence, resample_sequence_at_timestamps,
 )
-from ai_engine.contracts.event_schema import FallTask  # noqa: E402
+from visionguard_ai.analytics.fall.state_machine import FallDecision, FallProcessor
+from visionguard_ai.domain.events import FallTask
 
-CONFIG_PATH = Path(__file__).resolve().parent.parent / 'weights/fall_model/inference_config.json'
+CONFIG_PATH = (
+    Path(__file__).resolve().parents[2]
+    / 'src/visionguard_ai/analytics/fall/inference_config.json'
+)
 MIN_CONF = 0.2
 
 

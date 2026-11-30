@@ -5,10 +5,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from backend.core.deps import get_db
-from backend.db.base import Base
-from backend.main import app
-import backend.ws as ws_module
+from visionguard_api.core.deps import get_db
+from visionguard_api.db.base import Base
+from visionguard_api.main import app
+import visionguard_api.realtime.ws as ws_module
 
 
 AI_HEADERS = {"Authorization": "Bearer local-ai-service-token-change-me"}

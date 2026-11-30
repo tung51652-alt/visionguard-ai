@@ -1,11 +1,11 @@
 import time
 
-from ai_engine.contracts.event_schema import (
+from visionguard_ai.domain.events import (
     CameraStatus,
     CameraStatusEvent,
     FallDetectedEvent,
 )
-from ai_engine.events import DeliveryError, EventBus, HttpEventTransport, InProcessTransport
+from visionguard_ai.delivery.event_bus import DeliveryError, EventBus, HttpEventTransport, InProcessTransport
 
 NOW = 1_700_000_000.0
 

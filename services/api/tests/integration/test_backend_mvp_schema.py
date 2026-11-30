@@ -7,23 +7,22 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
-from backend.db.base import Base
-from backend.models.db.camera import Camera
-from backend.models.db.user import User
-from backend.models.db.zone import Zone
-from backend.models.schemas.auth import UserLogin, UserRegister
-from backend.models.schemas.camera import (
+from visionguard_api.db.base import Base
+from visionguard_api.models.user import User
+from visionguard_api.models.zone import Zone
+from visionguard_api.schemas.auth import UserLogin, UserRegister
+from visionguard_api.schemas.camera import (
     CameraCreate,
     CameraRuntimeConfigAck,
     CameraRuntimeRegistration,
     CameraUpdate,
 )
-from backend.models.schemas.event import CameraStatusRequest
-from backend.models.schemas.zone import ZoneCreate
-from backend.services.auth_service import auth_service
-from backend.services.camera_service import camera_service
-from backend.services.system_event_service import system_event_service
-from backend.services.zone_service import zone_service
+from visionguard_api.schemas.event import CameraStatusRequest
+from visionguard_api.schemas.zone import ZoneCreate
+from visionguard_api.services.auth_service import auth_service
+from visionguard_api.services.camera_service import camera_service
+from visionguard_api.services.system_event_service import system_event_service
+from visionguard_api.services.zone_service import zone_service
 
 
 @pytest.fixture
