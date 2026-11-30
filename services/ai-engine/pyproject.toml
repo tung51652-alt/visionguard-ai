@@ -12,7 +12,7 @@ dependencies = [
     "opencv-python>=4.9.0.80",
     "numpy>=1.24.0",
     "tritonclient[grpc]>=2.40.0",
-    "boxmot>=19.0.0",
+    "boxmot==19.0.0",  # tracker API changes between majors; see perception/tracker.py
     "requests>=2.31",
     "imageio-ffmpeg>=0.5,<1",
 ]
