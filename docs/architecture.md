@@ -1,6 +1,6 @@
 # Architecture
 
-![VisionGuard services and runtime data flow](assets/visionguard-system-architecture.svg)
+[![VisionGuard services and runtime data flow](assets/visionguard-system-architecture.svg)](assets/architecture.excalidraw)
 
 | Component | Responsibility |
 |---|---|
@@ -45,4 +45,4 @@ dashboard. The camera process polls for changes and acknowledges what it
 applied. Camera source changes require the host process to be started with
 the new source. [Data and control flows](data-flow.md)
 
-[Original Draw.io source](assets/system-architecture.drawio) · [Original Excalidraw source](assets/architecture.excalidraw)
+[Excalidraw source](assets/architecture.excalidraw) (open at [excalidraw.com](https://excalidraw.com)) · [Earlier Draw.io diagram](assets/system-architecture.drawio)
