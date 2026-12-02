@@ -15,7 +15,9 @@ class StorageService:
 
     @staticmethod
     def uses_local_storage() -> bool:
-        return settings.EVIDENCE_STORAGE == "local"
+        return settings.EVIDENCE_STORAGE == "local" or (
+            settings.EVIDENCE_STORAGE == "auto" and not settings.AZURE_STORAGE_CONNECTION_STRING
+        )
 
     @classmethod
     def is_configured(cls) -> bool:

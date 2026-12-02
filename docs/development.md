@@ -20,6 +20,14 @@ generate a `requirements.lock` with `pip freeze` in a clean, service-specific
 environment. Keep training and export dependencies under `research/`.
 [Service startup](deployment.md)
 
+Use `ingest` to inspect camera capture and `track` to inspect tracking and
+analytics. Start Triton before running `track`.
+
+```sh
+python -m visionguard_ai ingest --source 0 --show
+python -m visionguard_ai track --camera 1:gate:0 --show
+```
+
 ## Conventions
 
 | Item | Convention |

@@ -70,9 +70,10 @@ def register_camera(client):
     )
 
 
-@pytest.fixture
-def local_evidence_app(monkeypatch, tmp_path):
-    monkeypatch.setattr(settings, "EVIDENCE_STORAGE", "local")
+@pytest.fixture(params=["local", "auto"])
+def local_evidence_app(request, monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, "EVIDENCE_STORAGE", request.param)
+    monkeypatch.setattr(settings, "AZURE_STORAGE_CONNECTION_STRING", "")
     monkeypatch.setattr(settings, "EVIDENCE_LOCAL_DIR", tmp_path)
     monkeypatch.setattr(settings, "EVIDENCE_LOCAL_UPLOAD_BASE_URL", "http://api:8080")
     monkeypatch.setattr(storage_service, "_local", None)

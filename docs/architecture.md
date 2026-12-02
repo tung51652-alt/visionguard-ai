@@ -20,15 +20,15 @@ process a capture thread feeds a one-slot buffer. The main loop runs perception,
 then hands off to the analytics workers and optional delivery workers. All
 processes share a Triton endpoint for YOLO pose, fall, and four PPE classifiers
 through gRPC. Tracking, zone checks and per-track state stay in the camera
-process. The API owns PostgreSQL and the Azure credentials.
+process. The API owns PostgreSQL and the evidence storage configuration.
 
 The API's FastAPI routes validate requests and call services that use
 SQLAlchemy sessions and mapped models. Product routes use user JWTs. Internal
 routes use a separate service token. PostgreSQL stores users, cameras, zones,
-violations, camera status events and evidence metadata. Azure Blob Storage
-stores the private JPEG and MP4 objects. Camera removal is soft so existing
-violations retain their association. The MVP uses one account role, `USER`,
-and exposes report summaries through the API.
+violations, camera status events and evidence metadata. The API stores private
+JPEG and MP4 objects on local disk or in Azure Blob Storage. Camera removal is
+soft so existing violations retain their association. The MVP uses one account
+role, `USER`, and exposes report summaries through the API.
 
 ## Realtime boundaries
 

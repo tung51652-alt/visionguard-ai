@@ -6,10 +6,10 @@ import multiprocessing as mp
 import time
 
 from visionguard_ai.ingest.camera import CameraConfig
-from visionguard_ai.orchestration.camera_process import DemoOptions, run_camera_process
+from visionguard_ai.orchestration.camera_process import PipelineOptions, run_camera_process
 
 
-def run_cameras(cameras: list[CameraConfig], options: DemoOptions) -> int:
+def run_cameras(cameras: list[CameraConfig], options: PipelineOptions) -> int:
     context = mp.get_context("spawn")
     stop_event = context.Event()
     processes = [

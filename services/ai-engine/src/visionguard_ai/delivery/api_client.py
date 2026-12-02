@@ -12,7 +12,7 @@ import cv2
 if TYPE_CHECKING:
     from visionguard_ai.analytics.runtime import Layer2Runtime
     from visionguard_ai.ingest.camera import CameraConfig
-    from visionguard_ai.orchestration.camera_process import DemoOptions
+    from visionguard_ai.orchestration.camera_process import PipelineOptions
     from visionguard_ai.perception.processor import Layer1MetricsSnapshot
 
 
@@ -125,7 +125,7 @@ class RuntimeConfigClient:
 
 
 def register_runtime_cameras(
-    cameras: list[CameraConfig], options: DemoOptions, timeout: float = 5.0
+    cameras: list[CameraConfig], options: PipelineOptions, timeout: float = 5.0
 ) -> None:
     """Create/update DB camera rows before child processes begin sending events."""
     if options.backend_event_url is None:

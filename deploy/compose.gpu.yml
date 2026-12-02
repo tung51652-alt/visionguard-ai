@@ -31,7 +31,6 @@ services:
     stop_signal: SIGINT
     command: ["run", "--camera", "${VG_GPU_CAMERA:-1:gate:0}"]
     environment:
-      VG_INFERENCE_BACKEND: triton
       VG_TRITON_URL: triton-server:8001
       VG_BACKEND_EVENT_URL: http://api:8080/api/v1/internal/events
       VG_AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-local-ai-service-token-change-me}

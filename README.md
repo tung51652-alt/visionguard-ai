@@ -8,7 +8,7 @@ and restricted-zone incursions, with live alerts and reviewable evidence.
 ![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)
 ![TypeScript](https://img.shields.io/badge/typescript-React%2019-3178c6.svg)
 
-![Simulated factory demo: zone entry, missing helmet and a fall escalating to a critical alert](docs/assets/demo.gif)
+<!-- Screenshots and a demo recording of the real pipeline go here. -->
 
 ## Features
 
@@ -19,10 +19,6 @@ and restricted-zone incursions, with live alerts and reviewable evidence.
 - Warn on suspected falls and escalate when a person remains down.
 - Draw restricted-zone polygons and control each camera's analytics at runtime.
 - Filter violation history and view evidence through time-limited links.
-
-| Dashboard | Evidence review | Camera control |
-|---|---|---|
-| ![Dashboard with live camera grid and latest alerts](docs/assets/screenshot-dashboard.png) | ![Alert modal playing the H.264 fall clip](docs/assets/screenshot-evidence.png) | ![Camera card with per-model toggles and zone editor](docs/assets/screenshot-cameras.png) |
 
 ## Architecture
 
@@ -52,50 +48,46 @@ PostgreSQL and serves the React dashboard over REST and WebSocket.
 
 ## Quick start
 
-### Try it without a GPU
-
-From the repository root, run with Docker Compose installed.
-
-```sh
-make demo
-```
-
-Open [http://localhost:3000](http://localhost:3000) and log in with
-`visionguard.demo@gmail.com` and `visionguard-demo`. Open the
-`demo-factory` camera to watch restricted-zone, PPE, and fall alerts.
-The scene and model responses are simulated. [Demo design](docs/adr/0006-simulated-demo-mode.md)
-
-Run `make demo-down` to stop the demo.
-
-### Run with a GPU and real cameras
-
-Use a host with an NVIDIA GPU and NVIDIA Container Toolkit. For the host
-engine workflow, install the development dependencies with Python 3.12 and
-Node.js 22 from the repository root.
+Use a host with an NVIDIA GPU, NVIDIA Container Toolkit, and Docker Compose.
+Run these commands from the repository root.
 
 ```sh
-python3.12 -m venv .venv
-. .venv/bin/activate
 cp .env.example .env
-make setup
+make models
+make up-gpu
 ```
 
 `make models` downloads the ONNX files from the
 [`models-v1` release](https://github.com/tung51652-alt/visionguard-ai/releases/tag/models-v1)
 and verifies their checksums. [Model artifacts](models/README.md)
 
+To run the engine on the host, install it in a Python 3.12 virtual environment
+and start a camera pipeline. Source `0` selects a USB camera. Replace it with
+a video path or a stream URL to use that source.
+
 ```sh
-make models
-make up-gpu
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -e services/ai-engine
 make run ARGS='--camera 1:gate:0 --backend-event-url http://localhost:8080/api/v1/internal/events'
 ```
 
-The engine runs on the host. Camera source `0` selects a USB camera and can be
-replaced with a video file or stream URL. The local service token comes from
-`.env`. Set `VG_BACKEND_EVENT_URL` there to omit the CLI URL flag. Evidence
-capture and browser playback use Azure settings on the API and `VG_EVIDENCE_ENABLED=true`
-on the engine. The deployment guide also covers running the engine as part of
-the GPU Compose stack. [Deployment guide](docs/deployment.md)
+To run the engine in Compose, set `VG_GPU_CAMERA` to your camera spec and start
+the `engine` profile. USB and file sources need to be passed into the container.
+[Deployment guide](docs/deployment.md#run-the-engine-in-the-gpu-stack)
+
+```sh
+VG_GPU_CAMERA='1:gate:rtsp://camera.example/stream' COMPOSE_PROFILES=engine make up-gpu
+```
+
+Open the dashboard, choose **Register**, and create an account with a Gmail
+address ending in `@gmail.com`. Then sign in to view the camera.
+[http://localhost:3000](http://localhost:3000)
+
+To capture evidence, set `VG_EVIDENCE_ENABLED=true` in `.env`. Set
+`EVIDENCE_STORAGE=local` to keep evidence on disk without Azure. Compose also
+selects local storage automatically when no Azure connection string is set.
+[Evidence configuration](docs/deployment.md#enable-evidence)
 
 ## Project structure
 
@@ -106,7 +98,7 @@ services/
   web/          Operator dashboard
 models/         Triton configs, artifact manifest, and model cards
 research/       Training notebooks and ONNX export scripts
-deploy/         Base, demo, and GPU Compose files
+deploy/         Base and GPU Compose files
 docs/           Architecture, runbooks, and decision records
 scripts/        Model downloader
 ```
@@ -120,7 +112,6 @@ scripts/        Model downloader
 - [Keep the newest frame and drop stale queued work](docs/adr/0003-latest-frame-and-drop-oldest.md)
 - [Push binary JPEG previews over WebSocket](docs/adr/0004-binary-websocket-preview.md)
 - [Presign, upload, and complete evidence](docs/adr/0005-evidence-upload-lifecycle.md)
-- [Provide a simulated demo without a GPU](docs/adr/0006-simulated-demo-mode.md)
 
 ## Performance
 
@@ -135,7 +126,6 @@ analytics are enabled. These are indicative figures, not repeatable benchmarks.
 | Triton 24.01 on GTX 1650 | 2 | 21.8 | 22 ms | 45% | 0.65 GB |
 | Triton 24.01 on GTX 1650 | 4 | 19.5 | 71 ms | 78% | 0.65 GB |
 | Triton 24.01 on CPU (3 cores) | 1 | 4.8 | ~210 ms | - | - |
-| `make demo` (simulated inference) | 1 | ~17 | 2-4 ms | - | - |
 
 One shared Triton instance keeps four cameras close to real time on an
 entry-level GPU, while CPU-only inference is limited by the pose model

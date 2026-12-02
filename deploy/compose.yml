@@ -36,9 +36,9 @@ services:
       DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-industrial_safety_dev}@postgres:5432/${POSTGRES_DB:-industrial_safety}
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-local-ai-service-token-change-me}
       JWT_SECRET: ${JWT_SECRET:-local-jwt-secret-change-me}
-      EVIDENCE_STORAGE: "${EVIDENCE_STORAGE:-}"
+      EVIDENCE_STORAGE: "${EVIDENCE_STORAGE:-auto}"
       EVIDENCE_LOCAL_DIR: ${EVIDENCE_LOCAL_DIR:-/var/lib/visionguard/evidence}
-      EVIDENCE_LOCAL_UPLOAD_BASE_URL: ${EVIDENCE_LOCAL_UPLOAD_BASE_URL:-http://localhost:8080}
+      EVIDENCE_LOCAL_UPLOAD_BASE_URL: ${EVIDENCE_LOCAL_UPLOAD_BASE_URL:-http://localhost:${BACKEND_PORT:-8080}}
       AZURE_STORAGE_CONNECTION_STRING: "${AZURE_STORAGE_CONNECTION_STRING:-}"
       AZURE_STORAGE_CONTAINER: ${AZURE_STORAGE_CONTAINER:-industrial-safety-evidence}
       AZURE_STORAGE_PUBLIC_BLOB_ENDPOINT: "${AZURE_STORAGE_PUBLIC_BLOB_ENDPOINT:-}"
@@ -53,6 +53,8 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    volumes:
+      - evidence_data:${EVIDENCE_LOCAL_DIR:-/var/lib/visionguard/evidence}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=2)"]
       interval: 5s
@@ -72,3 +74,4 @@ services:
 
 volumes:
   industrial_safety_postgres_data:
+  evidence_data:

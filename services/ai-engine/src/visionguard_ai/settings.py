@@ -2,23 +2,19 @@
 
 from typing import Literal
 
-from pydantic import AliasChoices, Field, SecretStr, field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_TRITON_URL = "localhost:8001"
 DEFAULT_EVENT_URL = "http://localhost:8080/api/v1/internal/events"
 DEFAULT_POSE_CONFIDENCE = 0.25
 DEFAULT_POSE_IOU = 0.45
-InferenceBackend = Literal["triton", "mock"]
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="VG_", env_file=".env", extra="ignore")
 
     triton_url: str = DEFAULT_TRITON_URL
-    inference_backend: InferenceBackend = "triton"
-    demo_user_email: str | None = None
-    demo_user_password: SecretStr | None = None
     backend_event_url: str | None = Field(
         default=None,
         validation_alias=AliasChoices("VG_BACKEND_EVENT_URL", "BACKEND_EVENT_URL"),
