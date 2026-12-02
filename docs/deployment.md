@@ -24,37 +24,10 @@ The base service ports bind to loopback. Nginx serves the web build and proxies
 deployment because recent frames and WebSocket subscriptions live in that
 worker's memory.
 
-## Run the simulated demo
-
-Run `make demo` and open [http://localhost:3000](http://localhost:3000).
-Sign in with `visionguard.demo@gmail.com` and `visionguard-demo`, then open
-`demo-factory`. The scene loops every 36 simulated seconds and raises
-missing-helmet and restricted-zone alerts, followed by a fall warning and
-escalation. The engine automatically registers the camera and creates its zone.
-
-The `visionguard-demo` Compose project uses its own PostgreSQL volume and
-the same default host ports as the base project. Stop the base or GPU stack
-before starting it, or assign distinct ports. Runtime memory limits are
-384 MiB each for PostgreSQL and the API, 64 MiB each for the web app and
-Adminer, and 1 GiB for the engine. The engine is limited to 1.5 CPUs.
-
-Set `DEMO_USER_EMAIL` and `DEMO_USER_PASSWORD` before the first startup
-to choose different credentials. The API requires a Gmail address and
-seeds only a missing account. Existing accounts retain their passwords.
-The base deployment leaves demo seeding disabled.
-
-Open **Violations** and select **View** once evidence is ready. Zone and PPE
-alerts include a JPEG, and a detected fall includes a JPEG and a seekable MP4.
-The API stores these files in the demo's `demo_evidence` named volume.
-The volume persists across `make demo-down` and subsequent demo runs.
-
-Use `make demo-down` to stop the stack and `make build-ai` to build only the
-CPU engine image. [Demo design](adr/0006-simulated-demo-mode.md)
-
 ## Run camera inference
 
 1. Use a host with an NVIDIA GPU and NVIDIA Container Toolkit. Provision the
-   six ONNX files with the model downloader. [Model artifacts](../models/README.md)
+   six ONNX files with `make models`. [Model artifacts](../models/README.md)
 2. Run `make up-gpu`. The extra Compose file starts Triton and mounts
    `models/triton/`. Check `http://localhost:8000/v2/health/ready` and, if
    needed, `/v2/models/{model}/ready`.
@@ -72,11 +45,16 @@ key. Add `--show` on a desktop to see the OpenCV overlay and press `q` to stop.
 Use `--loop-video` to replay file sources. If a camera was created in the
 dashboard, use its saved ID and key for the host process.
 
+Open the dashboard and register with a Gmail address ending in `@gmail.com`.
+Sign in to view the camera and configure its analytics and zones.
+[http://localhost:3000](http://localhost:3000)
+
 ### Run the engine in the GPU stack
 
-The optional `engine` profile builds the AI image with CUDA PyTorch
+The optional `engine` profile builds the AI image with CPU PyTorch for tracking
 and connects to Triton at `triton-server:8001`. Set `VG_GPU_CAMERA` to the
-camera spec and launch the profile.
+camera spec and launch the profile. To build just the engine image, run
+`make build-ai`.
 
 ```sh
 VG_GPU_CAMERA='1:gate:rtsp://camera.example/stream' COMPOSE_PROFILES=engine make up-gpu
@@ -93,27 +71,31 @@ the engine can also access a GPU. Triton has its own GPU reservation.
 
 ## Enable evidence
 
-Configure a private Azure Blob Storage container and
-`AZURE_STORAGE_CONNECTION_STRING` on the API. The API can create the container
-in Compose if `AZURE_STORAGE_CREATE_CONTAINER` is enabled. Set
-`VG_EVIDENCE_ENABLED=true` for the host engine and give it a writable
-`VG_EVIDENCE_SPOOL_DIR`. The API signs temporary URLs. The engine uploads
-directly to Azure, so both the host engine and API need access to the storage
-endpoint. Events and previews can run with the default evidence setting of
-`false`.
+Set `VG_EVIDENCE_ENABLED=true` and give the engine a writable spool directory.
+For a host run, set `VG_EVIDENCE_SPOOL_DIR` to override the default. Events
+and previews also run with the default evidence setting of `false`.
 
-For local evidence, set `EVIDENCE_STORAGE=local`. Give the API a writable,
-persistent directory at `EVIDENCE_LOCAL_DIR` (default
-`/var/lib/visionguard/evidence`). Set `EVIDENCE_LOCAL_UPLOAD_BASE_URL` to
-the API origin reachable by the engine. It defaults to `http://localhost:8080`
-for a host engine and is `http://api:8080` in the demo. The API signs
-local links with `JWT_SECRET`. Nginx proxies relative download links from
-the dashboard and passes MP4 byte-range requests. The maximum local object
+Compose defaults to `EVIDENCE_STORAGE=auto`. It selects Azure when
+`AZURE_STORAGE_CONNECTION_STRING` is set and local disk otherwise. Set
+`EVIDENCE_STORAGE=local` to explicitly keep evidence on disk. Compose mounts
+the `evidence_data` named volume at `EVIDENCE_LOCAL_DIR`, which defaults to
+`/var/lib/visionguard/evidence`. For a standalone API, give it a writable,
+persistent directory at that path or set `EVIDENCE_LOCAL_DIR`.
+
+For local uploads, `EVIDENCE_LOCAL_UPLOAD_BASE_URL` must be an API origin
+reachable by the engine. Compose defaults to `http://localhost:8080` using
+the published `BACKEND_PORT`. If you use the `engine` profile, set
+`EVIDENCE_LOCAL_UPLOAD_BASE_URL=http://api:8080` in `.env` before starting
+the stack. The API signs local links with `JWT_SECRET`. Nginx proxies relative
+download links and passes MP4 byte-range requests. The maximum local object
 size is 50 MiB.
 
-Set `EVIDENCE_STORAGE=azure` to select Azure explicitly. Leaving it unset
-uses Azure when configured and leaves evidence storage unavailable when
-Azure credentials are absent.
+For Azure evidence, configure a private Blob Storage container and set
+`AZURE_STORAGE_CONNECTION_STRING`. You can explicitly select Azure with
+`EVIDENCE_STORAGE=azure`. The API can create the container when
+`AZURE_STORAGE_CREATE_CONTAINER` is enabled. Both the API and engine need
+access to the storage endpoint. A standalone API with `EVIDENCE_STORAGE`
+unset uses Azure when configured.
 
 Replace local JWT and service token secrets for shared deployments. Keep
 `.env`, storage credentials and camera source credentials out of Git.

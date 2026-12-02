@@ -59,10 +59,10 @@ playback.
 
 The uploader records pending jobs in a local spool. It requests signed
 uploads from the API after event ingestion, then PUTs the bytes to Azure Blob
-Storage. The API verifies the uploaded objects before marking them ready.
-On failure the uploader attempts to report the failure and retains local
-files for retry. The browser gets a temporary SAS read URL when an
-authenticated user requests ready evidence.
+Storage or the API's local file endpoint. The API verifies the uploaded
+objects before marking them ready. On failure the uploader attempts to report
+the failure and retains local files for retry. The browser gets a temporary
+signed read URL when an authenticated user requests ready evidence.
 [Evidence lifecycle decision](adr/0005-evidence-upload-lifecycle.md)
 
 The API retention worker removes violations beyond the configured age, then

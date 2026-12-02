@@ -7,9 +7,7 @@ import queue
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from functools import partial
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import numpy as np
 
@@ -33,9 +31,6 @@ from visionguard_ai.domain.events import (
     ZoneTask,
 )
 from visionguard_ai.settings import DEFAULT_TRITON_URL
-
-if TYPE_CHECKING:
-    from visionguard_ai.inference import FallInference, PPEInference
 
 logger = logging.getLogger(__name__)
 
@@ -151,19 +146,12 @@ class Layer2Runtime:
         on_event: Callable[[SafetyEvent], None] | None = None,
         on_track_update: Callable[[LocalTrackUpdate], None] | None = None,
         on_models_changed: Callable[[ModelToggles, ModelToggles], None] | None = None,
-        *,
-        create_fall: Callable[[], FallInference] | None = None,
-        create_ppe: Callable[[], PPEInference] | None = None,
     ) -> None:
         self.config = config
         self.control = Layer2Control(config.models)
         self.on_event = on_event or (lambda event: None)
         self.on_track_update = on_track_update or (lambda update: None)
         self.on_models_changed = on_models_changed or (lambda previous, current: None)
-        self._create_fall = create_fall or partial(TritonFallDetector, url=config.triton_url)
-        self._create_ppe = create_ppe or partial(
-            PPEDetector, triton_url=config.triton_url, camera_id=config.camera_id
-        )
         self._queues = {name: DropOldestQueue(config.queue_size) for name in self.BRANCHES}
         self._processed = {name: 0 for name in self.BRANCHES}
         self._dispatched = {name: 0 for name in self.BRANCHES}
@@ -412,7 +400,7 @@ class Layer2Runtime:
             if processor is None or processor_epoch != epoch:
                 processor = FallProcessor(
                     FallConfig.from_json(config_path, threshold=self.config.fall_threshold),
-                    self._create_fall(),
+                    TritonFallDetector(url=self.config.triton_url),
                 )
                 processor_epoch = epoch
             result = processor.process(task)
@@ -470,7 +458,9 @@ class Layer2Runtime:
                 self._last_ppe_state.clear()
                 processor_epoch = epoch
             try:
-                detector = detector or self._create_ppe()
+                detector = detector or PPEDetector(
+                    triton_url=self.config.triton_url, camera_id=self.config.camera_id
+                )
                 flags = detector.detect_violations(
                     get_crop(task.person_crop_bgr, task.relative_keypoints)
                 )

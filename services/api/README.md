@@ -2,7 +2,7 @@
 
 FastAPI receives camera events, manages users, cameras and zones, and serves
 the dashboard over REST and WebSocket. It stores metadata in PostgreSQL and
-signs evidence upload and download URLs for Azure Blob Storage.
+signs evidence upload and download URLs for local disk or Azure Blob Storage.
 
 From the repository root, activate a Python 3.12 environment and start
 PostgreSQL. Set `DATABASE_URL` when using a database other than the local
@@ -15,8 +15,9 @@ python -m uvicorn visionguard_api.main:app --port 8080
 ```
 
 The API reads `.env` from the working directory. `JWT_SECRET` signs user
-tokens and `AI_SERVICE_TOKEN` authenticates the engine. `AZURE_STORAGE_*`
-configures optional evidence storage and `VIOLATION_*` controls retention.
+tokens and `AI_SERVICE_TOKEN` authenticates the engine. Set
+`EVIDENCE_STORAGE=local` to store evidence on disk, or configure
+`AZURE_STORAGE_*` for Azure Blob Storage. `VIOLATION_*` controls retention.
 The database and Compose variable names are listed in the root example.
 [Full settings example](../../.env.example)
 

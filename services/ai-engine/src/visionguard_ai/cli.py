@@ -1,4 +1,4 @@
-"""Command line entry points for the product pipeline and camera demos."""
+"""Command line entry points for the product pipeline and camera diagnostics."""
 
 from __future__ import annotations
 
@@ -62,11 +62,6 @@ def parse_layer2_models(raw: str) -> ModelToggles:
 
 
 def _add_pipeline_arguments(parser: argparse.ArgumentParser, settings: Settings) -> None:
-    parser.set_defaults(
-        inference_backend=settings.inference_backend,
-        demo_user_email=settings.demo_user_email,
-        demo_user_password=settings.demo_user_password,
-    )
     parser.add_argument(
         "--camera",
         action="append",
@@ -152,8 +147,7 @@ def _add_pipeline_arguments(parser: argparse.ArgumentParser, settings: Settings)
 
 def _run_pipeline(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     from visionguard_ai.delivery.api_client import register_runtime_cameras
-    from visionguard_ai.demo.scenario import FACTORY_SOURCE
-    from visionguard_ai.orchestration.camera_process import DemoOptions
+    from visionguard_ai.orchestration.camera_process import PipelineOptions
     from visionguard_ai.orchestration.supervisor import run_cameras
 
     if len({camera.camera_id for camera in args.camera}) != len(args.camera):
@@ -164,11 +158,6 @@ def _run_pipeline(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
         replace(camera, loop_file=True) if args.loop_video and not camera.is_live_source else camera
         for camera in args.camera
     ]
-    factory_ids = [camera.camera_id for camera in cameras if camera.source == FACTORY_SOURCE]
-    if args.inference_backend == "mock" and len(factory_ids) != len(cameras):
-        parser.error("VG_INFERENCE_BACKEND=mock requires demo://factory camera sources")
-    if factory_ids and args.inference_backend != "mock":
-        parser.error("demo://factory requires VG_INFERENCE_BACKEND=mock for inference")
     if args.backend_event_url and not args.ai_service_token:
         parser.error("--ai-service-token is required when backend publishing is enabled")
     if args.fall_threshold is not None and not 0 <= args.fall_threshold <= 1:
@@ -191,7 +180,7 @@ def _run_pipeline(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
     ):
         parser.error("evidence fps/pre/post values must be positive")
 
-    options = DemoOptions(
+    options = PipelineOptions(
         triton_url=args.triton_url,
         confidence=args.confidence,
         iou=args.iou,
@@ -212,30 +201,16 @@ def _run_pipeline(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
         backend_camera_status_url=args.backend_camera_status_url,
         fall_threshold=args.fall_threshold,
         log_level=args.log_level,
-        inference_backend=args.inference_backend,
     )
-    if factory_ids and bool(args.demo_user_email) != bool(args.demo_user_password):
-        parser.error("Set both VG_DEMO_USER_EMAIL and VG_DEMO_USER_PASSWORD to seed factory zones")
     if options.backend_event_url and not args.skip_camera_registration:
         register_runtime_cameras(cameras, options)
-    if factory_ids and options.backend_event_url and args.demo_user_email:
-        from visionguard_ai.demo.bootstrap import ensure_factory_zones
-
-        ensure_factory_zones(
-            options.backend_event_url,
-            factory_ids,
-            args.demo_user_email,
-            args.demo_user_password.get_secret_value(),
-        )
 
     return run_cameras(cameras, options)
 
 
 def _add_ingest_arguments(parser: argparse.ArgumentParser) -> None:
     source = parser.add_mutually_exclusive_group()
-    source.add_argument(
-        "--source", default="0", help="USB index, video file, RTSP/HTTP URL, or demo://factory"
-    )
+    source.add_argument("--source", default="0", help="USB index, video file, or RTSP/HTTP URL")
     source.add_argument(
         "--camera",
         action="append",
@@ -249,7 +224,7 @@ def _add_ingest_arguments(parser: argparse.ArgumentParser) -> None:
         "--duration", type=float, default=0, help="seconds; 0 means until q/Ctrl-C or EOF"
     )
     parser.add_argument(
-        "--consumer-delay-ms", type=float, default=0, help="simulate a slow next layer"
+        "--consumer-delay-ms", type=float, default=0, help="delay the consumer after each frame"
     )
     parser.add_argument("--show", action="store_true", help="show raw frames; press q to stop")
     parser.add_argument(
@@ -475,12 +450,10 @@ def main(argv: Iterable[str] | None = None) -> int:
     _add_pipeline_arguments(run, settings)
     run.set_defaults(handler=_run_pipeline, command_parser=run)
 
-    demo = commands.add_parser("demo", help="run a camera demo")
-    demos = demo.add_subparsers(dest="demo", required=True)
-    ingest = demos.add_parser("ingest", help="observe camera capture without inference")
+    ingest = commands.add_parser("ingest", help="inspect camera capture without inference")
     _add_ingest_arguments(ingest)
     ingest.set_defaults(handler=_run_ingest, command_parser=ingest)
-    track = demos.add_parser("track", help="run the tracking and analytics demo")
+    track = commands.add_parser("track", help="inspect camera tracking and analytics")
     _add_pipeline_arguments(track, settings)
     track.set_defaults(handler=_run_pipeline, command_parser=track)
 

@@ -9,7 +9,6 @@ from dataclasses import dataclass, field
 
 import cv2
 
-from visionguard_ai.demo.scenario import FACTORY_SOURCE, FactoryStream
 from visionguard_ai.domain.events import CapturedFrame
 from visionguard_ai.ingest.frame_buffer import LatestFrameBuffer
 
@@ -17,9 +16,7 @@ StatusCallback = Callable[[str, str], None]
 
 
 def parse_source(raw: str) -> str | int:
-    """Parse USB indexes and validate supported synthetic sources."""
-    if raw.startswith("demo://") and raw != FACTORY_SOURCE:
-        raise ValueError(f"Unknown demo source: {raw}. Use {FACTORY_SOURCE}")
+    """Convert USB indexes to integers and preserve file paths and stream URLs."""
     return int(raw) if raw.isdigit() else raw
 
 
@@ -82,7 +79,7 @@ class CameraStream:
         return frame if ok else None
 
     def frame_interval_seconds(self) -> float:
-        """Source frame interval; only used to pace finite video-file demos."""
+        """Return the source frame interval for pacing finite video files."""
         if self._cap is None:
             return 1.0 / max(self.config.fps, 1)
         fps = float(self._cap.get(cv2.CAP_PROP_FPS))
@@ -106,11 +103,7 @@ class CameraIngest:
         self.config = config
         self.buffer = buffer or LatestFrameBuffer()
         self._status_callback = status_callback
-        self._stream = (
-            FactoryStream(config.width, config.height, config.fps)
-            if config.source == FACTORY_SOURCE
-            else CameraStream(config)
-        )
+        self._stream = CameraStream(config)
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self.reconnect_count = 0
@@ -197,8 +190,7 @@ class CameraIngest:
                 frame_height=height,
             )
             self.buffer.publish(captured)
-            # Files and synthetic streams lack a hardware clock. Pace them so
-            # temporal fall windows use real elapsed time.
+            # Pace video files so temporal fall windows use real elapsed time.
             if not self.config.is_live_source and self._stop.wait(
                 self._stream.frame_interval_seconds()
             ):

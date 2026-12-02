@@ -8,17 +8,19 @@ and [Semantic Versioning](https://semver.org/).
 ### Added
 
 - ONNX model artifacts published as the `models-v1` GitHub release; `make models` downloads and verifies them.
-- Demo GIF, dashboard screenshots and first CPU performance measurements in the README.
-- CPU-only factory demo with a seeded dashboard login, an automatic restricted
-  zone, live alerts, and JPEG and MP4 evidence playback.
 - Local API evidence storage with signed links and retention cleanup.
-- Multi-stage AI engine image, an optional GPU engine profile, and
-  `make demo`, `make demo-down`, and `make build-ai`.
+- Multi-stage AI engine image, an optional GPU engine profile, and `make build-ai`.
 
 ### Changed
 
-- Added per-service memory limits to the base and demo Compose stacks.
+- Added per-service memory limits to the Compose stack.
 - Translated the dashboard and API documentation messages to English.
+- Promoted the `ingest` and `track` diagnostic commands to top-level CLI commands.
+- Compose selects local evidence storage when Azure is unconfigured.
+
+### Removed
+
+- Simulated demo mode.
 
 ### [2.0.0]
 

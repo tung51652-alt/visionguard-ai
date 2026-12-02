@@ -15,19 +15,18 @@ from visionguard_ai.delivery.api_client import RuntimeConfigClient
 from visionguard_ai.delivery.event_bus import EventBus, HttpEventTransport
 from visionguard_ai.delivery.evidence import EvidenceCapture, EvidenceUploader
 from visionguard_ai.domain.events import CameraStatus, CameraStatusEvent
-from visionguard_ai.inference import create_inference
 from visionguard_ai.ingest.camera import CameraConfig, CameraIngest
 from visionguard_ai.logging import configure_logging
+from visionguard_ai.perception.pose_client import PoseClient
 from visionguard_ai.perception.processor import Layer1MetricsSnapshot, Layer1Processor
 from visionguard_ai.perception.tracker import BotSortAdapter
-from visionguard_ai.settings import InferenceBackend
 from visionguard_ai.visualization.overlay import OverlayStateStore, draw_tracking_overlay
 
 logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
-class DemoOptions:
+class PipelineOptions:
     triton_url: str
     confidence: float
     iou: float
@@ -48,7 +47,6 @@ class DemoOptions:
     backend_camera_status_url: str | None = None
     fall_threshold: float | None = None
     log_level: str = "INFO"
-    inference_backend: InferenceBackend = "triton"
 
 
 def draw_overlay(
@@ -62,7 +60,7 @@ def draw_overlay(
 
 
 def run_camera_process(
-    config: CameraConfig, options: DemoOptions, stop_event: mp.synchronize.Event
+    config: CameraConfig, options: PipelineOptions, stop_event: mp.synchronize.Event
 ) -> None:
     configure_logging(options.log_level)
     prefix = f"camera_id={config.camera_id} camera_key={config.camera_key}"
@@ -127,15 +125,13 @@ def run_camera_process(
         publish_camera_status(status, message)
 
     ingest = CameraIngest(config, status_callback=on_ingest_status)
-    inference = create_inference(
-        options.inference_backend,
+    pose_client = PoseClient(
         url=options.triton_url,
-        confidence=options.confidence,
-        iou=options.iou,
-        camera_id=config.camera_id,
+        conf_thresh=options.confidence,
+        iou_thresh=options.iou,
     )
     tracker = BotSortAdapter(frame_rate=config.fps)
-    processor = Layer1Processor(config.camera_key, inference.pose, tracker)
+    processor = Layer1Processor(config.camera_key, pose_client, tracker)
     overlay_store = OverlayStateStore()
 
     def on_layer2_event(event) -> None:
@@ -171,8 +167,6 @@ def run_camera_process(
         on_event=on_layer2_event,
         on_track_update=on_track_update,
         on_models_changed=on_models_changed,
-        create_fall=inference.create_fall,
-        create_ppe=inference.create_ppe,
     )
     layer2.start()
     runtime_config = None

@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import ClassVar, Literal
 
-from pydantic import SecretStr, field_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -17,15 +17,11 @@ class Settings(BaseSettings):
     ALGORITHM: ClassVar[str] = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: ClassVar[int] = 60 * 24
 
-    DEMO_SEED_USER: bool = False
-    DEMO_USER_EMAIL: str | None = None
-    DEMO_USER_PASSWORD: SecretStr | None = None
-
     DATABASE_URL: str = (
         "postgresql+psycopg2://postgres:industrial_safety_dev@localhost:5432/industrial_safety"
     )
 
-    EVIDENCE_STORAGE: Literal["", "azure", "local"] = ""
+    EVIDENCE_STORAGE: Literal["", "auto", "azure", "local"] = ""
     EVIDENCE_LOCAL_DIR: Path = Path("/var/lib/visionguard/evidence")
     EVIDENCE_LOCAL_UPLOAD_BASE_URL: str = "http://localhost:8080"
 
